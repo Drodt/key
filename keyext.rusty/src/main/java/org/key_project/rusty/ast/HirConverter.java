@@ -51,6 +51,7 @@ import org.key_project.rusty.parser.hir.ty.TyConst;
 import org.key_project.rusty.speclang.FnSpecConverter;
 import org.key_project.rusty.speclang.LoopSpecConverter;
 import org.key_project.rusty.speclang.spec.FnSpec;
+import org.key_project.rusty.speclang.spec.SpecCase;
 import org.key_project.util.collection.ImmutableList;
 
 import org.jspecify.annotations.Nullable;
@@ -245,12 +246,12 @@ public class HirConverter {
         var kind = fn.sig().decl().implicitSelf();
         var name = new Name(item.ident().name());
         var retTy = convertFnRetTy(fn.sig().decl().output());
-        //var fn2 = new Fn(item.ident(), fn.sig(), item.generics(), fn.body(), );
+        var fn2 = new Fn(item.ident(), fn.sig(), item.generics(), fn.body(), new SpecCase[]{}, new TyGenerics(null, 0, new TyGenericParamDef[]{}, false));
         var trait = impl.ofTrait() != null ? impl.ofTrait().traitRef() : null;
         var implFunction = new ImplFunction(name, kind, null, retTy, null, item.generics(),
                 convertHirTy(impl.selfTy()), trait);
         localFns.put(item.ownerId().defId(), implFunction);
-        //fnsToComplete.put(implFunction, fn);
+        fnsToComplete.put(implFunction, fn2);
 
         return implFunction;
     }

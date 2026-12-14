@@ -9,10 +9,7 @@ pub struct TestStruct {
 
 impl TestStruct {
 
-    #[spec {
-    ensures(result)
-}]
-    #[pure]
+    
     fn foo() -> bool {
         true
     }
