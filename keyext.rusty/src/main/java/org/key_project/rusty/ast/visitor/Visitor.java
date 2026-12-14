@@ -175,4 +175,6 @@ public interface Visitor {
     void performActionOnEnumDef(EnumDef x);
 
     void performActionOnConstDef(ConstDef x);
+
+    void performActionOnTypeRelative(TypeRelative x);
 }

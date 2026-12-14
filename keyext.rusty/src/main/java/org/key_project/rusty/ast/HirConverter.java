@@ -246,10 +246,11 @@ public class HirConverter {
         var kind = fn.sig().decl().implicitSelf();
         var name = new Name(item.ident().name());
         var retTy = convertFnRetTy(fn.sig().decl().output());
-        var fn2 = new Fn(item.ident(), fn.sig(), item.generics(), fn.body(), new SpecCase[]{}, new TyGenerics(null, 0, new TyGenericParamDef[]{}, false));
+        var fn2 = new Fn(item.ident(), fn.sig(), item.generics(), fn.body(), new SpecCase[] {},
+            new TyGenerics(null, 0, new TyGenericParamDef[] {}, false));
         var trait = impl.ofTrait() != null ? impl.ofTrait().traitRef() : null;
         var implFunction = new ImplFunction(name, kind, null, retTy, null, item.generics(),
-                convertHirTy(impl.selfTy()), trait);
+            convertHirTy(impl.selfTy()), trait);
         localFns.put(item.ownerId().defId(), implFunction);
         fnsToComplete.put(implFunction, fn2);
 
@@ -525,6 +526,9 @@ public class HirConverter {
         if (path instanceof org.key_project.rusty.parser.hir.QPath.Resolved r) {
             var cPath = convertPath(r.path(), this::convertRes);
             return new PathExpr(cPath, ty);
+        }
+        if (path instanceof org.key_project.rusty.parser.hir.QPath.TypeRelative(HirTy ty1, org.key_project.rusty.parser.hir.PathSegment seg)) {
+            return new TypeRelative(convertHirTy(ty1), convertPathSegment(seg));
         }
         throw new IllegalArgumentException("Unknown path: " + path);
     }

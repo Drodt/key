@@ -833,4 +833,10 @@ public class PrettyPrinter implements Visitor {
         layouter.print(";");
         layouter.brk();
     }
+
+    public void performActionOnTypeRelative(TypeRelative x) {
+        x.rustType().visit(this);
+        layouter.print("::");
+        layouter.print(x.segment().toString());
+    }
 }
