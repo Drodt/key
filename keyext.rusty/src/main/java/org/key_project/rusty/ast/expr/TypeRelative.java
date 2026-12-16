@@ -14,13 +14,14 @@ import org.key_project.rusty.ast.visitor.Visitor;
 import org.jspecify.annotations.NonNull;
 
 public class TypeRelative implements Expr {
-
     private final RustType rustType;
     private final PathSegment pathSegment;
+    private final Type type;
 
-    public TypeRelative(RustType ty, PathSegment seg) {
+    public TypeRelative(RustType ty, PathSegment seg, Type type) {
         rustType = ty;
         pathSegment = seg;
+        this.type = type;
     }
 
     public RustType rustType() {
@@ -33,7 +34,7 @@ public class TypeRelative implements Expr {
 
     @Override
     public Type type(Services services) {
-        return null;
+        return type;
     }
 
     @Override
@@ -41,11 +42,15 @@ public class TypeRelative implements Expr {
 
     @Override
     public @NonNull SyntaxElement getChild(int n) {
-        throw new IndexOutOfBoundsException("Operator has no children");
+        if (n == 0)
+            return rustType;
+        if (n == 1)
+            return pathSegment;
+        throw new IndexOutOfBoundsException("TypeRelative only has two children");
     }
 
     @Override
     public int getChildCount() {
-        return 0;
+        return 2;
     }
 }

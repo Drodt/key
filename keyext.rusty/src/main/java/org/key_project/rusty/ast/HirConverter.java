@@ -81,7 +81,7 @@ public class HirConverter {
     private final Map<Function, FnSpec> fn2Spec = new HashMap<>();
     private final Map<LocalDefId, GenericParam> localParams = new HashMap<>();
     private final Map<DefId, RFunction> variantConstructors = new HashMap<>();
-    private final Map<HirId, Resolution> resolutions = new HashMap<>();
+    private final Map<HirId, ResolutionMapping> resolutions = new HashMap<>();
     private final Map<DefId, ParametricFunctionDecl> parametricVariantConstructors =
         new HashMap<>();
 
@@ -116,7 +116,7 @@ public class HirConverter {
             rawTypes.put(m.hirId(), m.ty());
         }
         for (var res : crate.resolutions()) {
-            resolutions.put(res.hirId(), res.res());
+            resolutions.put(res.hirId(), res);
         }
         Crate crate1 = new Crate(convertMod(crate.topMod()));
         for (var fn : fnsToComplete.keySet()) {
@@ -208,7 +208,7 @@ public class HirConverter {
 
     private Item convertUse(org.key_project.rusty.parser.hir.item.Use use) {
         var path = convertPath(use.path(), rs -> {
-            var lst = Arrays.stream(rs).map(this::convertRes).toList();
+            var lst = Arrays.stream(rs).map(res -> convertRes(res, null)).toList();
             return ImmutableList.fromList(lst);
         });
         var kind = switch (use.useKind()) {
@@ -306,7 +306,7 @@ public class HirConverter {
             case ExprKind.AssignOp e -> convertAssignOp(e);
             case ExprKind.Field e -> convertFieldExpr(e);
             case ExprKind.Index e -> convertIndexExpr(e, ty);
-            case ExprKind.Path(var e) -> convertPathExpr(e, ty);
+            case ExprKind.Path(var e) -> convertPathExpr(e, ty, id);
             case ExprKind.AddrOf e -> convertAddrOf(e);
             case ExprKind.Break e -> convertBreakExpr(e);
             case ExprKind.Continue e -> convertContinue(e);
@@ -348,11 +348,12 @@ public class HirConverter {
             args[i] = convertExpr(e.args()[i]);
         }
         Function fn = null;
-        DefId res = resolutions.get(id).implDefId();
+        DefId res = resolutions.get(id).defId();
         if (res != null && res.krate() == 0) {
             fn = localFns.get(new LocalDefId(res.index()));
         }
-        return new MethodCallExpression(convertExpr(e.callee()), convertPathSegment(e.segment()),
+        return new MethodCallExpression(convertExpr(e.callee()),
+            convertPathSegment(e.segment(), id),
             ImmutableList.fromArray(args), fn);
     }
 
@@ -517,18 +518,20 @@ public class HirConverter {
         return le;
     }
 
-    private Expr convertPathExpr(org.key_project.rusty.parser.hir.QPath path, Type ty) {
+    private Expr convertPathExpr(org.key_project.rusty.parser.hir.QPath path, Type ty,
+            @Nullable HirId id) {
         if (path instanceof org.key_project.rusty.parser.hir.QPath.Resolved r
                 && r.path().segments().length == 1
-                && r.path().res() instanceof org.key_project.rusty.parser.hir.Res.Local(HirId id)) {
-            return getPV(id);
+                && r.path()
+                        .res() instanceof org.key_project.rusty.parser.hir.Res.Local(HirId id1)) {
+            return getPV(id1);
         }
         if (path instanceof org.key_project.rusty.parser.hir.QPath.Resolved r) {
-            var cPath = convertPath(r.path(), this::convertRes);
+            var cPath = convertPath(r.path(), res -> convertRes(res, null));
             return new PathExpr(cPath, ty);
         }
         if (path instanceof org.key_project.rusty.parser.hir.QPath.TypeRelative(HirTy ty1, org.key_project.rusty.parser.hir.PathSegment seg)) {
-            return new TypeRelative(convertHirTy(ty1), convertPathSegment(seg));
+            return new TypeRelative(convertHirTy(ty1), convertPathSegment(seg, id), ty);
         }
         throw new IllegalArgumentException("Unknown path: " + path);
     }
@@ -580,9 +583,10 @@ public class HirConverter {
     private Expr convertConstArg(ConstArg len) {
         return switch (len.kind()) {
             case ConstArgKind.Anon(var ac) -> convertExpr(ac.body().value());
-            case ConstArgKind.Path(var p) -> convertPathExpr(p, PrimitiveType.USIZE); // TODO: Get
-                                                                                      // type
-                                                                                      // properly
+            case ConstArgKind.Path(var p) -> convertPathExpr(p, PrimitiveType.USIZE, null); // TODO:
+                                                                                            // Get
+            // type
+            // properly
             default -> throw new IllegalArgumentException("Unknown ConstArgKind: " + len.kind());
         };
     }
@@ -825,29 +829,44 @@ public class HirConverter {
     private <R, S> Path<R> convertPath(org.key_project.rusty.parser.hir.Path<S> path,
             java.util.function.Function<S, R> convertR) {
         var res = convertR.apply(path.res());
-        var segments = Arrays.stream(path.segments()).map(this::convertPathSegment).toList();
+        var segments = Arrays.stream(path.segments())
+                .map(segment -> convertPathSegment(segment, null)).toList();
         return new Path<>(res, ImmutableList.fromList(segments));
     }
 
     private QPath convertQPath(org.key_project.rusty.parser.hir.QPath qPath) {
         return switch (qPath) {
             case org.key_project.rusty.parser.hir.QPath.Resolved(var selfTy, var path) ->
-                new QPathResolved(convertHirTy(selfTy), convertPath(path, this::convertRes));
+                new QPathResolved(convertHirTy(selfTy),
+                    convertPath(path, res -> convertRes(res, null)));
             default -> throw new IllegalArgumentException("Unknown path: " + qPath);
         };
     }
 
-    private PathSegment convertPathSegment(org.key_project.rusty.parser.hir.PathSegment segment) {
-        return new PathSegment(segment.ident().name(), convertRes(segment.res()));
+    private PathSegment convertPathSegment(org.key_project.rusty.parser.hir.PathSegment segment,
+            HirId id) {
+        return new PathSegment(segment.ident().name(), convertRes(segment.res(), id));
     }
 
-    private Res convertRes(org.key_project.rusty.parser.hir.Res res) {
+    private Res convertRes(org.key_project.rusty.parser.hir.Res res, HirId id) {
         return switch (res) {
             case org.key_project.rusty.parser.hir.Res.PrimTy(var ty) -> convertPrimHirType(ty);
-            case org.key_project.rusty.parser.hir.Res.Local(var id) -> getPV(id);
+            case org.key_project.rusty.parser.hir.Res.Local(var id1) -> getPV(id1);
             case org.key_project.rusty.parser.hir.Res.DefRes(var def) ->
                 new ResDef(convertDef(def));
-            case org.key_project.rusty.parser.hir.Res.Err e -> new ResErr();
+            case org.key_project.rusty.parser.hir.Res.Err e -> {
+                if (id != null && resolutions.containsKey(id)) {
+                    DefId resolution = resolutions.get(id).defId();
+                    if (resolution.krate() == 0) {
+                        // TODO: Something other than function
+                        Function function = localFns.get(new LocalDefId(resolution.index()));
+                        ProgramFunction programFunction =
+                            services.getRustInfo().getFunction(function);
+                        yield new ResDef(programFunction);
+                    }
+                }
+                yield new ResErr();
+            }
             default -> throw new IllegalArgumentException("Unknown hirty type: " + res);
         };
     }
@@ -938,7 +957,7 @@ public class HirConverter {
     private Adt getAdt(AdtDef def) {
         ImmutableList<GenericParam> generics;
         if (def.foreignGenerics() == null)
-            throw new UnsupportedOperationException("Local generics");
+            generics = ImmutableList.nil();
         else
             generics = convertGenerics(def.foreignGenerics());
         Name name = new Name(def.pathStr());

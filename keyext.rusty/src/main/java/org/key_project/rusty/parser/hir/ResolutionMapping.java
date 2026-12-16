@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.parser.hir;
 
-public record ResolutionMapping(HirId hirId, Resolution res) {
+import org.jspecify.annotations.Nullable;
+
+public record ResolutionMapping(HirId hirId, DefKind defKind, @Nullable DefId defId) {
 
 }

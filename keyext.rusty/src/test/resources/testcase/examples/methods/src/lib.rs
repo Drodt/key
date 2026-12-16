@@ -8,13 +8,12 @@ pub struct TestStruct {
 }
 
 impl TestStruct {
-
-    
-    fn foo() -> bool {
+    fn bar() -> bool {
         true
     }
 }
 
-pub fn bar() -> bool {
-    TestStruct::foo()
+#[spec {ensures(result)}]
+pub fn foo() -> bool {
+    TestStruct::bar()
 }
