@@ -5,6 +5,7 @@
 package org.key_project.rusty;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.key_project.logic.Name;
 import org.key_project.logic.Namespace;
@@ -19,7 +20,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 public final class RustInfo {
-    private final Map<Type, KeYRustyType> type2KRTCache;
+    private final ConcurrentHashMap<Type, KeYRustyType> type2KRTCache;
     private final Set<KeYRustyType> allTypes = new LinkedHashSet<>();
     private final Set<ProgramFunction> allFunctions = new HashSet<>();
     private final Map<Function, ProgramFunction> fnToProgFn;
@@ -35,7 +36,7 @@ public final class RustInfo {
 
     public RustInfo(Services services) {
         this.services = services;
-        type2KRTCache = new HashMap<>();
+        type2KRTCache = new ConcurrentHashMap<>();
         fnToProgFn = new HashMap<>();
     }
 
