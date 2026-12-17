@@ -8,6 +8,7 @@ pub struct TestStruct {
 }
 
 impl TestStruct {
+    #[spec {ensures(result)}]
     fn bar() -> bool {
         true
     }
