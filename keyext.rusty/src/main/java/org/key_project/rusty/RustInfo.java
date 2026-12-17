@@ -45,6 +45,16 @@ public final class RustInfo {
         return result;
     }
 
+    /// Returns a registered Rust type whose sort is `sort`, if any.
+    public @Nullable Type getTypeForSort(Sort sort) {
+        for (var e : type2KRTCache.entrySet()) {
+            if (e.getValue().getSort() == sort) {
+                return e.getKey();
+            }
+        }
+        return null;
+    }
+
     public KeYRustyType getKeYRustyType(Type type) {
         if (type2KRTCache.containsKey(type)) {
             return type2KRTCache.get(type);
@@ -74,6 +84,11 @@ public final class RustInfo {
             return krt;
         } else if (type instanceof ArrayType at) {
             var krt = new KeYRustyType(at, at.getSort(services));
+            type2KRTCache.put(type, krt);
+            return krt;
+        } else if (type instanceof Struct s) {
+            var krt = new KeYRustyType(s, Objects.requireNonNull(s.getSort(services),
+                "No sort for struct " + s));
             type2KRTCache.put(type, krt);
             return krt;
         } else if (type instanceof Enum e) {

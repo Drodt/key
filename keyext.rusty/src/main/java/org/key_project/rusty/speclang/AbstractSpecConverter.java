@@ -17,6 +17,7 @@ import org.key_project.rusty.logic.TermBuilder;
 import org.key_project.rusty.logic.TermFactory;
 import org.key_project.rusty.logic.op.*;
 import org.key_project.rusty.logic.sort.ParametricSortInstance;
+import org.key_project.rusty.logic.sort.SortArg;
 import org.key_project.rusty.parser.hir.*;
 import org.key_project.rusty.parser.hir.QPath;
 import org.key_project.rusty.parser.hir.expr.BinOp;
@@ -26,6 +27,7 @@ import org.key_project.rusty.parser.hir.expr.UnOp;
 import org.key_project.rusty.speclang.spec.QuantorKind;
 import org.key_project.rusty.speclang.spec.QuantorParam;
 import org.key_project.rusty.speclang.spec.TermKind;
+import org.key_project.util.collection.ImmutableList;
 
 import org.jspecify.annotations.Nullable;
 
@@ -197,8 +199,30 @@ public abstract class AbstractSpecConverter {
             case TermKind.Path(var p) -> convertPath(p);
             case TermKind.Quantor q -> convertQuantifier(q);
             case TermKind.Index i -> convertIndex(i);
+            case TermKind.Field(var base, var field) -> convertField(convert(base), field.name());
             default -> throw new IllegalStateException("Unexpected value: " + term);
         };
+    }
+
+    private Term convertField(Term base, String fieldName) {
+        var type = services.getRustInfo().getTypeForSort(base.sort());
+        var fields = switch (type) {
+            case org.key_project.rusty.ast.abstraction.Struct s -> s.fields();
+            case org.key_project.rusty.ast.abstraction.TupleType t -> t.fields();
+            case null, default -> throw new IllegalArgumentException(
+                "Field access ." + fieldName + " on unsupported type " + type + " of " + base);
+        };
+        for (var f : fields) {
+            if (f.name().toString().equals(fieldName)) {
+                var fieldConst = tb.func(f.fieldConst());
+                var elSort = f.type().getSort(services);
+                var get = ParametricFunctionInstance.get(
+                    services.getLDTs().getFieldLDT().getGet(),
+                    ImmutableList.of(new SortArg(base.sort()), new SortArg(elSort)));
+                return tb.func(get, base, fieldConst);
+            }
+        }
+        throw new IllegalArgumentException("Unknown field " + fieldName + " of " + type);
     }
 
     private Term convertIndex(TermKind.Index i) {

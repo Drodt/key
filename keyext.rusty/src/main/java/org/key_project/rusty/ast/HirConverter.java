@@ -426,6 +426,11 @@ public class HirConverter {
         Expr base = convertExpr(e.expr());
         Identifier ident = new Identifier(new Name(convertIdent(e.field())));
         var baseTy = base.type(services);
+        // Field access auto-derefs (`self.n` with `self: &Self`); HIR leaves this implicit.
+        while (baseTy instanceof ReferenceType rt) {
+            base = new UnaryExpression(UnaryExpression.Operator.Deref, base);
+            baseTy = rt.inner();
+        }
         var fields = switch (baseTy) {
             case Struct s -> s.fields();
             case TupleType t -> t.fields();
@@ -867,7 +872,7 @@ public class HirConverter {
     private QPath convertQPath(org.key_project.rusty.parser.hir.QPath qPath) {
         return switch (qPath) {
             case org.key_project.rusty.parser.hir.QPath.Resolved(var selfTy, var path) ->
-                new QPathResolved(convertHirTy(selfTy),
+                new QPathResolved(selfTy == null ? null : convertHirTy(selfTy),
                     convertPath(path, res -> convertRes(res, null)));
             default -> throw new IllegalArgumentException("Unknown path: " + qPath);
         };
@@ -1000,6 +1005,7 @@ public class HirConverter {
                 }
                 if (generics.isEmpty()) {
                     var fields = convertFields(def.pathStr(), def.variants().get(0).fields());
+                    services.getNamespaces().sorts().addSafely(new SortImpl(name, false));
                     yield new Struct(name, fields, null, null);
                 } else {
                     var fields =
