@@ -4,7 +4,5 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.parser.hir.ty;
 
-import org.key_project.rusty.parser.hir.DefId;
-
-public record UnevaluatedConst(DefId defId, GenericTyArgKind[] args) {
+public record BoundRegion(int var, BoundRegionKind kind) {
 }

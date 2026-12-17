@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.control;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -60,7 +60,7 @@ public abstract class AbstractUserInterfaceControl
 
     /// {@inheritDoc}
     @Override
-    public AbstractProblemLoader load(Profile profile, File file, List<File> includes,
+    public AbstractProblemLoader load(Profile profile, Path file, List<Path> includes,
             Properties poPropertiesToForce,
             boolean forceNewProfileOfNewProofs,
             Consumer<Proof> callback) throws ProblemLoaderException {

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.parser;
 
-import java.net.URL;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.key_project.rusty.parser.builder.FindProblemInformation;
@@ -64,7 +64,7 @@ public abstract class KeYAst<T extends ParserRuleContext> {
             return settings;
         }
 
-        public Includes getIncludes(URL base) {
+        public Includes getIncludes(Path base) {
             IncludeFinder finder = new IncludeFinder(base);
             accept(finder);
             return finder.getIncludes();

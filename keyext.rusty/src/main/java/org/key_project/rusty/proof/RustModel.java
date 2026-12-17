@@ -4,23 +4,27 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.proof;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.text.DateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 import org.key_project.rusty.proof.init.Includes;
 
+import org.jspecify.annotations.Nullable;
+
 public final class RustModel {
     /// Directory of Rust source files. May be null if the proof doesn't refer to any Rust code.
-    private final String modelDir;
+    private final Path modelDir;
     private final String modelTag;
     private final String descr;
-    private final String includedFiles;
-    private final File initialFile;
+    private final List<Path> includedFiles;
+    private final Path initialFile;
 
     public static final RustModel NO_MODEL = new RustModel();
 
-    public static RustModel create(String rustPath, Includes includes, File initialFile) {
+    public static RustModel create(Path rustPath, Includes includes, Path initialFile) {
         RustModel result = null;
         if (rustPath == null) {
             result = NO_MODEL;
@@ -38,28 +42,17 @@ public final class RustModel {
         this.initialFile = null;
     }
 
-    private RustModel(String rustPath, Includes includes, File initialFile) {
-        File file = new File(rustPath);
-        modelDir = file.getAbsolutePath();
+    private RustModel(Path rustPath, Includes includes, Path initialFile) {
+        modelDir = rustPath;
         Date date = new Date();
         modelTag = "KeY_" + date.getTime();
-        descr = "model " + file.getName() + "@"
+        descr = "model " + modelDir.getFileName() + "@"
             + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(date);
-        var sb = new StringBuilder();
-        if (includes != null) {
-            var includeList = includes.getFiles();
-            if (!includeList.isEmpty()) {
-                for (File f : includeList) {
-                    sb.append("\"").append(f.getAbsolutePath()).append("\", ");
-                }
-                sb.setLength(sb.length() - 2);
-            }
-        }
-        includedFiles = sb.toString();
+        this.includedFiles = new ArrayList<>(includes.getFiles());
         this.initialFile = initialFile;
     }
 
-    public String getModelDir() {
+    public @Nullable Path getModelDir() {
         return modelDir;
     }
 
@@ -67,11 +60,11 @@ public final class RustModel {
         return modelTag;
     }
 
-    public File getInitialFile() {
+    public Path getInitialFile() {
         return initialFile;
     }
 
-    public String getIncludedFiles() {
+    public List<Path> getIncludedFiles() {
         return includedFiles;
     }
 

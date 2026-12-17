@@ -443,4 +443,7 @@ public abstract class RustyASTVisitor extends RustyASTWalker implements Visitor 
     public void performActionOnConstDef(ConstDef x) {
         doDefaultAction(x);
     }
+
+    @Override
+    public void performActionOnTypeRelative(TypeRelative x) { doDefaultAction(x); }
 }

@@ -4,11 +4,5 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.parser.hir;
 
-public enum MacroKind {
-    /// A bang macro `foo!()`.
-    Bang,
-    /// An attribute macro `#[foo]`.
-    Attr,
-    /// A derive macro `#[derive(Foo)]`
-    Derive,
+public record TraitBoundModifiers(BoundConstness constness, BoundPolarity polarity) {
 }

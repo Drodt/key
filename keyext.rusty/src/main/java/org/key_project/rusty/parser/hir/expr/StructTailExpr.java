@@ -19,6 +19,9 @@ public sealed interface StructTailExpr {
     record DefaultFields(Span span) implements StructTailExpr {
     }
 
+    record NoneWithError() implements StructTailExpr {
+    }
+
     class Adapter extends HirAdapter<StructTailExpr> {
         @Override
         public @Nullable Class<? extends StructTailExpr> getType(String tag) {
@@ -26,6 +29,7 @@ public sealed interface StructTailExpr {
                 case "None" -> None.class;
                 case "Base" -> Base.class;
                 case "DefaultFields" -> DefaultFields.class;
+                case "NoneWithError" -> NoneWithError.class;
                 default -> null;
             };
         }

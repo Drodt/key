@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.speclang;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.key_project.rusty.proof.init.Profile;
@@ -15,13 +15,12 @@ import org.key_project.util.collection.ImmutableSet;
 import org.jspecify.annotations.Nullable;
 
 public final class SLEnvInput extends AbstractEnvInput {
-
     // -------------------------------------------------------------------------
     // constructors
     // -------------------------------------------------------------------------
 
-    public SLEnvInput(String rustPath, Profile profile,
-            List<File> includes) {
+    public SLEnvInput(Path rustPath, Profile profile,
+            List<Path> includes) {
         super(getLanguage() + " specifications", rustPath, profile,
             includes);
     }
@@ -58,8 +57,7 @@ public final class SLEnvInput extends AbstractEnvInput {
     }
 
     @Override
-    public File getInitialFile() {
+    public Path getInitialFile() {
         throw new UnsupportedOperationException("Not implemented yet.");
     }
-
 }

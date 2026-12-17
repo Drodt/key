@@ -73,7 +73,7 @@ public class BasicTest {
     @Test
     void testStandardRuledParses() {
         TacletForTests.clear();
-        TacletForTests.parse(new File(STANDARD_RUST_RULES_KEY));
+        TacletForTests.parse(STANDARD_RUST_RULES_KEY);
     }
 
     @Test

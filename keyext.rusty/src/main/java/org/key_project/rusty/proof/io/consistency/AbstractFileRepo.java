@@ -121,12 +121,12 @@ public abstract class AbstractFileRepo implements FileRepo {
     }
 
     @Override
-    public void setRustyPath(String path) throws IllegalStateException {
+    public void setRustyPath(Path path) throws IllegalStateException {
         if (rustPath != null) {
             throw new IllegalStateException("Rust path is already set!");
         }
         if (path != null) {
-            rustPath = Paths.get(path).toAbsolutePath().normalize();
+            rustPath = path.toAbsolutePath().normalize();
         }
     }
 

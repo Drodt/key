@@ -15,7 +15,7 @@ public sealed interface TyGenericParamDefKind {
     record Type(boolean hasDefault, boolean synthetic) implements TyGenericParamDefKind {
     }
 
-    record Const(boolean hasDefault, boolean synthetic) implements TyGenericParamDefKind {
+    record Const(boolean hasDefault, @Nullable Integer argPos) implements TyGenericParamDefKind {
     }
 
     class Adapter extends HirAdapter<TyGenericParamDefKind> {

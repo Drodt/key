@@ -5,7 +5,7 @@
 package org.key_project.rusty.proof.io;
 
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
 
 import org.key_project.logic.Name;
@@ -17,10 +17,10 @@ import org.key_project.util.collection.DefaultImmutableSet;
 import org.key_project.util.collection.ImmutableSet;
 
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 
 public class LDTInput implements EnvInput {
-
     private static final Name NAME = new Name("language data types");
 
     private final KeYFile[] keyFiles;
@@ -62,8 +62,8 @@ public class LDTInput implements EnvInput {
     }
 
     @Override
-    public String readRustPath() throws ProofInputException {
-        return "";
+    public @Nullable Path readRustPath() throws ProofInputException {
+        return null;
     }
 
     /// reads all LDTs, i.e., all associated .key files with respect to the given modification
@@ -105,7 +105,7 @@ public class LDTInput implements EnvInput {
     }
 
     @Override
-    public File getInitialFile() {
+    public Path getInitialFile() {
         return null;
     }
 

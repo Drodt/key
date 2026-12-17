@@ -6,27 +6,25 @@ package org.key_project.rusty.parser.hir.hirty;
 
 import org.key_project.rusty.parser.hir.ConstArg;
 import org.key_project.rusty.parser.hir.HirAdapter;
+import org.key_project.rusty.parser.hir.Lifetime;
 import org.key_project.rusty.parser.hir.QPath;
-import org.key_project.rusty.parser.hir.item.Item;
 
 import org.jspecify.annotations.Nullable;
 
 public sealed interface HirTyKind {
-    // InferDelegation?
-
     record Slice(HirTy ty) implements HirTyKind {
     }
 
     record Array(HirTy ty, ConstArg len) implements HirTyKind {
     }
 
-    record Ptr(HirTy ty) implements HirTyKind {
+    record Ptr(HirTy ty, boolean mut) implements HirTyKind {
     }
 
-    record Ref(MutHirTy ty) implements HirTyKind {
+    record Ref(Lifetime lifetime, HirTy ty, boolean mut) implements HirTyKind {
     }
 
-    record BareFn(BareFnHirTy ty) implements HirTyKind {
+    record FnPtr(FnPtrHirTy ty) implements HirTyKind {
     }
 
     record Never() implements HirTyKind {
@@ -35,10 +33,11 @@ public sealed interface HirTyKind {
     record Tup(HirTy[] tys) implements HirTyKind {
     }
 
-    record AnonAdt(Item item) implements HirTyKind {
+    record Path(QPath path) implements HirTyKind {
     }
 
-    record Path(QPath path) implements HirTyKind {
+    /// An opaque type, i.e., `impl Trait`.
+    record OpaqueDef(OpaqueTy ty) implements HirTyKind {
     }
 
     record Infer() implements HirTyKind {
@@ -54,11 +53,11 @@ public sealed interface HirTyKind {
                 case "Array" -> Array.class;
                 case "Ptr" -> Ptr.class;
                 case "Ref" -> Ref.class;
-                case "BareFn" -> BareFn.class;
+                case "FnPtr" -> FnPtr.class;
                 case "Never" -> Never.class;
                 case "Tup" -> Tup.class;
-                case "AnonAdt" -> AnonAdt.class;
                 case "Path" -> Path.class;
+                case "OpaqueDef" -> OpaqueDef.class;
                 case "Infer" -> Infer.class;
                 default -> null;
             };

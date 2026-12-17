@@ -4,10 +4,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.proof.io;
 
-import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -71,7 +73,7 @@ public class KeYFile implements EnvInput {
 
     /// creates a new representation for a given file by indicating a name and a file representing
     /// the physical source of the .key file.
-    public KeYFile(String name, File file, Profile profile) {
+    public KeYFile(String name, Path file, Profile profile) {
         this(name, file, profile, false);
     }
 
@@ -82,7 +84,7 @@ public class KeYFile implements EnvInput {
     /// @param file the file to find it
     /// @param profile the KeY profile under which the file is to be load
     /// @param compressed <code>true</code> iff the file has compressed content
-    public KeYFile(String name, File file, Profile profile,
+    public KeYFile(String name, Path file, Profile profile,
             boolean compressed) {
         this(name, RuleSourceFactory.initRuleFile(file, compressed), profile);
     }
@@ -95,7 +97,7 @@ public class KeYFile implements EnvInput {
     /// @param fileRepo the FileRepo which will store the file
     /// @param profile the KeY profile under which the file is to be load
     /// @param compressed <code>true</code> iff the file has compressed content
-    public KeYFile(String name, File file, FileRepo fileRepo,
+    public KeYFile(String name, Path file, FileRepo fileRepo,
             Profile profile, boolean compressed) {
         this(name, RuleSourceFactory.initRuleFile(file, compressed), profile);
         this.fileRepo = fileRepo;
@@ -172,7 +174,7 @@ public class KeYFile implements EnvInput {
             try {
                 KeYAst.File ctx = getParseContext();
                 includes =
-                    ctx.getIncludes(file.file().getAbsoluteFile().getParentFile().toURI().toURL());
+                    ctx.getIncludes(file.file().getParent());
             } catch (Exception e) {
                 throw new ProofInputException(e);
             }
@@ -188,24 +190,43 @@ public class KeYFile implements EnvInput {
         return problemInformation;
     }
 
+    /// Normalizes a path string read from a KeY/proof file so that it can be parsed by
+    /// [Paths#get(String, String...)] on the current platform. KeY now always writes path
+    /// separators as forward slashes, but proofs saved by older versions on Windows may contain
+    /// backslashes. On POSIX a backslash is a valid file-name character, so such a path would not
+    /// be
+    /// split into segments and could not be resolved. Converting backslashes to forward slashes is
+    /// safe on all platforms (Windows accepts '/' as a separator) and keeps these legacy proofs
+    /// loadable.
+    ///
+    /// @param path the raw path string as stored in the file
+    /// @return the path string with backslashes replaced by forward slashes
+    private static String normalizeStoredPath(String path) {
+        return path.replace('\\', '/');
+    }
+
     @Override
-    public String readRustPath() throws ProofInputException {
+    public Path readRustPath() throws ProofInputException {
         ProblemInformation pi = getProblemInformation();
         String rustPath = pi.getRustSource();
         if (rustPath != null) {
-            File absFile = new File(rustPath);
+            rustPath = normalizeStoredPath(rustPath);
+            Path absFile = Paths.get(rustPath);
             if (!absFile.isAbsolute()) {
                 // convert to absolute by resolving against the parent path of the parsed file
-                File parent = file.file().getParentFile();
-                absFile = new File(parent, rustPath);
+                Path parent = file.file().getParent();
+                if (parent == null) {
+                    parent = Path.of(".");
+                }
+                absFile = parent.resolve(rustPath).normalize();
             }
-            if (!absFile.exists()) {
+            if (!Files.exists(absFile)) {
                 throw new ProofInputException(
                     String.format("Declared Rust source %s not found.", rustPath));
             }
-            return absFile.getAbsolutePath();
+            return absFile.toAbsolutePath();
         }
-        return rustPath;
+        return null;
     }
 
     @Override
@@ -356,7 +377,7 @@ public class KeYFile implements EnvInput {
     }
 
     @Override
-    public File getInitialFile() {
+    public Path getInitialFile() {
         return file != null ? file.file() : null;
     }
 }

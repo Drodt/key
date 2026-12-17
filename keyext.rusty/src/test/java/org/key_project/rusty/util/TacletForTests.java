@@ -5,6 +5,8 @@
 package org.key_project.rusty.util;
 
 import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import org.key_project.logic.Name;
 import org.key_project.logic.Namespace;
@@ -29,7 +31,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 import static org.key_project.rusty.proof.io.RuleSource.LDT_FILE;
 
 public class TacletForTests {
-
     private TacletForTests() {}
 
     public static final String testRules =
@@ -40,7 +41,7 @@ public class TacletForTests {
     public static @Nullable TacletIndex rules = null;
     public static @Nullable Services services;
     public static @Nullable InitConfig initConfig;
-    public static @Nullable File lastFile = null;
+    public static @Nullable Path lastFile = null;
 
     private static @Nullable Namespace<@NonNull SchemaVariable> schemaVariables;
 
@@ -86,18 +87,18 @@ public class TacletForTests {
     }
 
     public static void parse() {
-        parse(new File(standardFile));
+        parse(standardFile);
     }
 
     public static void parse(Profile profile) {
-        parse(new File(standardFile), profile);
+        parse(Paths.get(standardFile), profile);
     }
 
-    public static void parse(@NonNull File file) {
-        parse(file, profile);
+    public static void parse(@NonNull String file) {
+        parse(Paths.get(file), profile);
     }
 
-    public static void parse(File file, Profile profile) {
+    public static void parse(Path file, Profile profile) {
         try {
             if (!file.equals(lastFile)) {
                 var envInput = new KeYFileForTests("Test", file, profile);

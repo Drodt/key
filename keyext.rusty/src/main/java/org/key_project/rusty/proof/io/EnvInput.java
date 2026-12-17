@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.proof.io;
 
-import java.io.File;
+import java.nio.file.Path;
 
 import org.key_project.logic.Named;
 import org.key_project.rusty.proof.init.Includes;
@@ -27,10 +27,10 @@ public interface EnvInput extends Named {
     Includes readIncludes() throws ProofInputException;
 
     /// Reads the Rust path.
-    String readRustPath() throws ProofInputException;
+    Path readRustPath() throws ProofInputException;
 
     /// Returns the file path to specific requested Rust file.
-    default @Nullable String getRustFile() throws ProofInputException {
+    default @Nullable Path getRustFile() throws ProofInputException {
         return null;
     }
 
@@ -47,8 +47,8 @@ public interface EnvInput extends Named {
     /// @return The [Profile] to use.
     Profile getProfile();
 
-    /// Returns the initial [File] which is loaded if available.
+    /// Returns the initial [Path] which is loaded if available.
     ///
-    /// @return The initial [File] which is loaded or `null` otherwise.
-    File getInitialFile();
+    /// @return The initial [Path] which is loaded or `null` otherwise.
+    Path getInitialFile();
 }

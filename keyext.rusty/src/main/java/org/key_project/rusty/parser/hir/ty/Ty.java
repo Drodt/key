@@ -29,7 +29,8 @@ public sealed interface Ty {
     record Float(FloatTy ty) implements Ty {
     }
 
-    record Adt(AdtDef def, GenericTyArgKind[] args) implements Ty {
+    /// A struct, enum, or union. Its definition is in {@code Crate.adts}.
+    record Adt(DefId defId, GenericTyArgKind[] args) implements Ty {
     }
 
     record Foreign(DefId defId) implements Ty {
@@ -47,16 +48,16 @@ public sealed interface Ty {
     record RawPtr(Ty ty, boolean mut) implements Ty {
     }
 
-    record Ref(Ty ty, boolean mut) implements Ty {
+    record Ref(Region region, Ty ty, boolean mut) implements Ty {
     }
 
-    record FnDef(DefId defId, GenericTyArgKind[] args) implements Ty {
+    record FnDef(DefId defId, Binder<GenericTyArgKind[]> args) implements Ty {
     }
 
     record FnPtr(Binder<FnSigTys> binder, FnHeader header) implements Ty {
     }
 
-    record Dynamic(Binder<ExistentialPredicate>[] binders, DynKind kind) implements Ty {
+    record Dynamic(Binder<ExistentialPredicate>[] binders, Region region) implements Ty {
     }
 
     record Closure(DefId defId, GenericTyArgKind[] args) implements Ty {
@@ -68,13 +69,13 @@ public sealed interface Ty {
     record Tuple(Ty[] tys) implements Ty {
     }
 
-    record Alias(AliasTyKind kind, AliasTy ty) implements Ty {
+    record Alias(boolean isRigid, AliasTy ty) implements Ty {
     }
 
     record Param(ParamTy ty) implements Ty {
     }
 
-    record Bound(int idx, BoundTy ty) implements Ty {
+    record Bound(BoundVarIndexKind idx, BoundTy ty) implements Ty {
     }
 
     class Adapter extends HirAdapter<Ty> {

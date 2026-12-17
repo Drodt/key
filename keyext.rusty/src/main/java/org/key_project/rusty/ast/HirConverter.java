@@ -15,11 +15,14 @@ import org.key_project.rusty.ast.abstraction.*;
 import org.key_project.rusty.ast.abstraction.Enum;
 import org.key_project.rusty.ast.abstraction.GenericEnum;
 import org.key_project.rusty.ast.abstraction.GenericParam;
+import org.key_project.rusty.ast.abstraction.Struct;
+import org.key_project.rusty.ast.abstraction.Variant;
 import org.key_project.rusty.ast.expr.*;
 import org.key_project.rusty.ast.expr.Expr;
 import org.key_project.rusty.ast.fn.Function;
 import org.key_project.rusty.ast.fn.FunctionParam;
 import org.key_project.rusty.ast.fn.FunctionParamPattern;
+import org.key_project.rusty.ast.fn.ImplFunction;
 import org.key_project.rusty.ast.pat.*;
 import org.key_project.rusty.ast.stmt.ExpressionStatement;
 import org.key_project.rusty.ast.stmt.ItemStatement;
@@ -35,9 +38,7 @@ import org.key_project.rusty.logic.sort.*;
 import org.key_project.rusty.parser.hir.*;
 import org.key_project.rusty.parser.hir.expr.*;
 import org.key_project.rusty.parser.hir.hirty.*;
-import org.key_project.rusty.parser.hir.item.Fn;
-import org.key_project.rusty.parser.hir.item.FnRetTy;
-import org.key_project.rusty.parser.hir.item.ImplicitSelfKind;
+import org.key_project.rusty.parser.hir.item.*;
 import org.key_project.rusty.parser.hir.pat.ByRef;
 import org.key_project.rusty.parser.hir.pat.Pat;
 import org.key_project.rusty.parser.hir.pat.PatExprKind;
@@ -50,6 +51,7 @@ import org.key_project.rusty.parser.hir.ty.TyConst;
 import org.key_project.rusty.speclang.FnSpecConverter;
 import org.key_project.rusty.speclang.LoopSpecConverter;
 import org.key_project.rusty.speclang.spec.FnSpec;
+import org.key_project.rusty.speclang.spec.SpecCase;
 import org.key_project.util.collection.ImmutableList;
 
 import org.jspecify.annotations.Nullable;
@@ -79,10 +81,13 @@ public class HirConverter {
     private final Map<Function, FnSpec> fn2Spec = new HashMap<>();
     private final Map<LocalDefId, GenericParam> localParams = new HashMap<>();
     private final Map<DefId, RFunction> variantConstructors = new HashMap<>();
+    private final Map<HirId, ResolutionMapping> resolutions = new HashMap<>();
     private final Map<DefId, ParametricFunctionDecl> parametricVariantConstructors =
         new HashMap<>();
 
     private @Nullable Function currentFn = null;
+    /// The self type of the impl block we are currently in, used to resolve `Self`.
+    private @Nullable RustType currentSelfTy = null;
 
     /// We first convert all functions except their bodies. Then we convert those later.
     private final Map<Function, Fn> fnsToComplete =
@@ -112,9 +117,13 @@ public class HirConverter {
         for (var m : crate.types()) {
             rawTypes.put(m.hirId(), m.ty());
         }
+        for (var res : crate.resolutions()) {
+            resolutions.put(res.hirId(), res);
+        }
         Crate crate1 = new Crate(convertMod(crate.topMod()));
         for (var fn : fnsToComplete.keySet()) {
             currentFn = fn;
+            currentSelfTy = fn instanceof ImplFunction implFn ? implFn.getSelfType() : null;
             var hirFn = fnsToComplete.get(fn);
             var specCases = hirFn.specCases();
             convertGenerics(hirFn.tyGenerics());
@@ -157,6 +166,7 @@ public class HirConverter {
                 }
             }
             currentFn = null;
+            currentSelfTy = null;
             currentParams = null;
         }
         return crate1;
@@ -177,41 +187,102 @@ public class HirConverter {
             case org.key_project.rusty.parser.hir.item.Use use -> convertUse(use);
             case Fn fn -> convertFn(fn, item.ownerId().defId());
             case org.key_project.rusty.parser.hir.item.ExternCrate ec -> convertExternCrate(ec);
-            case org.key_project.rusty.parser.hir.item.Enum e -> null; // Handled by ADT conversion
-                                                                       // above
-            case org.key_project.rusty.parser.hir.item.Struct s -> null; // Handled by ADT
-                                                                         // conversion above
+            case org.key_project.rusty.parser.hir.item.Enum ignore -> null; // Handled by ADT
+                                                                            // conversion
+            // above
+            case org.key_project.rusty.parser.hir.item.Struct ignore -> null; // Handled by ADT
+            // conversion above
             case org.key_project.rusty.parser.hir.item.Const c -> convertConstDef(c);
+            case ItemKind.ItemKindImpl i -> convertImpl(i.impl());
             default -> throw new IllegalArgumentException("Unknown item: " + item);
         };
     }
 
     private Item convertConstDef(org.key_project.rusty.parser.hir.item.Const c) {
         var rustTy = convertHirTy(c.ty());
-        assert c.body().params().length == 0;
-        org.key_project.rusty.parser.hir.expr.Expr value = c.body().value();
-        var expr = convertExpr(value);
-        // TODO: Get type in second step
-        var ty = convertTy(rawTypes.get(value.hirId()));
+        Expr expr;
+        Type ty;
+        switch (c.rhs()) {
+            case ConstItemRhs.BodyRhs(var body) -> {
+                assert body.params().length == 0;
+                org.key_project.rusty.parser.hir.expr.Expr value = body.value();
+                expr = convertExpr(value);
+                // TODO: Get type in second step
+                ty = convertTy(rawTypes.get(value.hirId()));
+            }
+            case ConstItemRhs.Direct(var arg) -> {
+                expr = convertConstArg(arg);
+                ty = rustTy.type();
+            }
+            default -> throw new IllegalArgumentException("Unknown const rhs: " + c.rhs());
+        }
         String name = c.ident().name();
         var fn = new RFunction(new Name(name), ty.getSort(services));
         return new ConstDef(name, rustTy, expr, fn);
     }
 
     private Item convertUse(org.key_project.rusty.parser.hir.item.Use use) {
-        var path = convertPath(use.path(), rs -> {
-            var lst = Arrays.stream(rs).map(this::convertRes).toList();
-            return ImmutableList.fromList(lst);
-        });
-        var kind = switch (use.useKind()) {
-            case org.key_project.rusty.parser.hir.item.Use.UseKind.Single ignored ->
-                Use.UseKind.Single;
-            case org.key_project.rusty.parser.hir.item.Use.UseKind.Glob ignored -> Use.UseKind.Glob;
-            case org.key_project.rusty.parser.hir.item.Use.UseKind.ListStem ignored ->
-                Use.UseKind.ListStem;
+        var tree = use.tree();
+        var path = convertPath(tree.prefix(), this::convertPerNS);
+        // Nested use trees (`use a::{b, c}`) are no longer lowered to separate items. We keep the
+        // stem only, as the old `ListStem` item did.
+        var kind = switch (tree.kind()) {
+            case UseTree.UseKind.Single ignored -> Use.UseKind.Single;
+            case UseTree.UseKind.Glob ignored -> Use.UseKind.Glob;
+            case UseTree.UseKind.Nested ignored -> Use.UseKind.ListStem;
             default -> throw new IllegalArgumentException("Unknown use kind: " + use);
         };
         return new Use(path, kind);
+    }
+
+    private ImmutableList<Res> convertPerNS(PerNS perNS) {
+        var lst = new ArrayList<Res>(3);
+        for (var res : new org.key_project.rusty.parser.hir.Res[] { perNS.valueNs(),
+            perNS.typeNs(), perNS.macroNs() }) {
+            if (res != null) {
+                lst.add(convertRes(res, null));
+            }
+        }
+        return ImmutableList.fromList(lst);
+    }
+
+    private Impl convertImpl(org.key_project.rusty.parser.hir.item.Impl impl) {
+        var selfTy = convertHirTy(impl.selfTy());
+        var outerSelfTy = currentSelfTy;
+        currentSelfTy = selfTy;
+        var items = Arrays.stream(impl.items()).map(item -> this.convertImplItem(item, impl))
+                .collect(ImmutableList.collector());
+        currentSelfTy = outerSelfTy;
+        return new Impl(selfTy, items);
+    }
+
+    private ImplItem convertImplItem(org.key_project.rusty.parser.hir.item.ImplItem item,
+            org.key_project.rusty.parser.hir.item.Impl impl) {
+        return switch (item.kind()) {
+            case org.key_project.rusty.parser.hir.item.ImplItemKind.Fn fn ->
+                convertImplFn(fn, item, impl);
+            case org.key_project.rusty.parser.hir.item.ImplItemKind.Const con -> null;
+            case org.key_project.rusty.parser.hir.item.ImplItemKind.Type type -> null;
+            default -> throw new IllegalArgumentException("Unknown impl item kind: " + item.kind());
+        };
+    }
+
+    private ImplFunction convertImplFn(ImplItemKind.Fn fn,
+            org.key_project.rusty.parser.hir.item.ImplItem item,
+            org.key_project.rusty.parser.hir.item.Impl impl) {
+        var kind = fn.sig().decl().implicitSelf();
+        var name = new Name(item.ident().name());
+        var retTy = convertFnRetTy(fn.sig().decl().output());
+        var fn2 = new Fn(item.ident(), fn.sig(), item.generics(), true, fn.body(),
+            new SpecCase[] {},
+            new TyGenerics(null, 0, new TyGenericParamDef[] {}, false));
+        var trait = impl.ofTrait() != null ? impl.ofTrait().traitRef() : null;
+        var implFunction = new ImplFunction(name, kind, null, retTy, null, item.generics(),
+            convertHirTy(impl.selfTy()), trait);
+        localFns.put(item.ownerId().defId(), implFunction);
+        fnsToComplete.put(implFunction, fn2);
+
+        return implFunction;
     }
 
     private Function convertFn(Fn fn, LocalDefId id) {
@@ -219,7 +290,7 @@ public class HirConverter {
         var name = new Name(ident);
         var retTy = convertFnRetTy(fn.sig().decl().output());
         @SuppressWarnings("argument.type.incompatible")
-        Function function = new Function(name, Function.ImplicitSelfKind.None,
+        Function function = new Function(name, ImplicitSelfKind.None,
             null, retTy, null);
         localFns.put(id, function);
         fnsToComplete.put(function, fn);
@@ -245,7 +316,7 @@ public class HirConverter {
             case ExprKind.ConstBlock e -> convertConstBlockExpr(e);
             case ExprKind.Array e -> convertArrayExpr(e, ty);
             case ExprKind.Call e -> convertCall(e);
-            case ExprKind.MethodCall e -> convertMethodCall(e);
+            case ExprKind.MethodCall e -> convertMethodCall(e, id);
             case ExprKind.Tup e -> convertTupleExpr(e, ty);
             case ExprKind.Binary e -> convertBinary(e);
             case ExprKind.Unary e -> convertUnary(e, ty);
@@ -263,7 +334,7 @@ public class HirConverter {
             case ExprKind.AssignOp e -> convertAssignOp(e);
             case ExprKind.Field e -> convertFieldExpr(e);
             case ExprKind.Index e -> convertIndexExpr(e, ty);
-            case ExprKind.Path(var e) -> convertPathExpr(e, ty);
+            case ExprKind.Path(var e) -> convertPathExpr(e, ty, id);
             case ExprKind.AddrOf e -> convertAddrOf(e);
             case ExprKind.Break e -> convertBreakExpr(e);
             case ExprKind.Continue e -> convertContinue(e);
@@ -299,13 +370,19 @@ public class HirConverter {
         return new ArrayExpression(ImmutableList.fromArray(exprs), ty);
     }
 
-    private MethodCallExpression convertMethodCall(ExprKind.MethodCall e) {
+    private MethodCallExpression convertMethodCall(ExprKind.MethodCall e, HirId id) {
         var args = new Expr[e.args().length];
         for (int i = 0; i < e.args().length; i++) {
             args[i] = convertExpr(e.args()[i]);
         }
-        return new MethodCallExpression(convertExpr(e.callee()), convertPathSegment(e.segment()),
-            ImmutableList.fromArray(args));
+        Function fn = null;
+        DefId res = resolutions.get(id).defId();
+        if (res != null && res.krate() == 0) {
+            fn = localFns.get(new LocalDefId(res.index()));
+        }
+        return new MethodCallExpression(convertExpr(e.callee()),
+            convertPathSegment(e.segment(), id),
+            ImmutableList.fromArray(args), fn);
     }
 
     private TupleExpression convertTupleExpr(ExprKind.Tup e, Type type) {
@@ -349,6 +426,11 @@ public class HirConverter {
         Expr base = convertExpr(e.expr());
         Identifier ident = new Identifier(new Name(convertIdent(e.field())));
         var baseTy = base.type(services);
+        // Field access auto-derefs (`self.n` with `self: &Self`); HIR leaves this implicit.
+        while (baseTy instanceof ReferenceType rt) {
+            base = new UnaryExpression(UnaryExpression.Operator.Deref, base);
+            baseTy = rt.inner();
+        }
         var fields = switch (baseTy) {
             case Struct s -> s.fields();
             case TupleType t -> t.fields();
@@ -469,15 +551,20 @@ public class HirConverter {
         return le;
     }
 
-    private Expr convertPathExpr(org.key_project.rusty.parser.hir.QPath path, Type ty) {
+    private Expr convertPathExpr(org.key_project.rusty.parser.hir.QPath path, Type ty,
+            @Nullable HirId id) {
         if (path instanceof org.key_project.rusty.parser.hir.QPath.Resolved r
                 && r.path().segments().length == 1
-                && r.path().res() instanceof org.key_project.rusty.parser.hir.Res.Local(HirId id)) {
-            return getPV(id);
+                && r.path()
+                        .res() instanceof org.key_project.rusty.parser.hir.Res.Local(HirId id1)) {
+            return getPV(id1);
         }
         if (path instanceof org.key_project.rusty.parser.hir.QPath.Resolved r) {
-            var cPath = convertPath(r.path(), this::convertRes);
+            var cPath = convertPath(r.path(), res -> convertRes(res, null));
             return new PathExpr(cPath, ty);
+        }
+        if (path instanceof org.key_project.rusty.parser.hir.QPath.TypeRelative(HirTy ty1, org.key_project.rusty.parser.hir.PathSegment seg)) {
+            return new TypeRelative(convertHirTy(ty1), convertPathSegment(seg, id), ty);
         }
         throw new IllegalArgumentException("Unknown path: " + path);
     }
@@ -529,9 +616,10 @@ public class HirConverter {
     private Expr convertConstArg(ConstArg len) {
         return switch (len.kind()) {
             case ConstArgKind.Anon(var ac) -> convertExpr(ac.body().value());
-            case ConstArgKind.Path(var p) -> convertPathExpr(p, PrimitiveType.USIZE); // TODO: Get
-                                                                                      // type
-                                                                                      // properly
+            case ConstArgKind.Path(var p) -> convertPathExpr(p, PrimitiveType.USIZE, null); // TODO:
+                                                                                            // Get
+            // type
+            // properly
             default -> throw new IllegalArgumentException("Unknown ConstArgKind: " + len.kind());
         };
     }
@@ -601,8 +689,8 @@ public class HirConverter {
         return switch (ty.kind()) {
             case HirTyKind.Slice(var s) -> convertSliceHirTy(s);
             case HirTyKind.Array(var a, var l) -> convertArrayHirTy(a, l);
-            case HirTyKind.Ptr(var p) -> convertPtrHirTy(p);
-            case HirTyKind.Ref(var m) -> convertMutHirTy(m);
+            case HirTyKind.Ptr(var p, var ignored) -> convertPtrHirTy(p);
+            case HirTyKind.Ref(var ignored, var t, var m) -> convertRefHirTy(t, m);
             case HirTyKind.Never ignored -> new NeverRustType();
             case HirTyKind.Tup(var tys) -> convertTupHirType(tys);
             case HirTyKind.Path p -> convertPathHirTy(p);
@@ -628,7 +716,17 @@ public class HirConverter {
         return new PtrRustType(convertHirTy(p));
     }
 
+    private RustType convertRefHirTy(HirTy ty, boolean isMut) {
+        RustType inner = convertHirTy(ty);
+        return new ReferenceRustType(isMut, inner, ReferenceType.get(inner.type(), isMut));
+    }
+
     private RustType convertPathHirTy(HirTyKind.Path ty) {
+        if (ty.path() instanceof org.key_project.rusty.parser.hir.QPath.Resolved(var ty1, var path)
+                && ty1 == null
+                && path.res() instanceof org.key_project.rusty.parser.hir.Res.SelfTyAlias) {
+            return Objects.requireNonNull(currentSelfTy, "`Self` outside of an impl: " + ty);
+        }
         if (ty.path() instanceof org.key_project.rusty.parser.hir.QPath.Resolved(HirTy ty1, org.key_project.rusty.parser.hir.Path<org.key_project.rusty.parser.hir.Res> path)
                 && ty1 == null
                 && path.res() instanceof org.key_project.rusty.parser.hir.Res.PrimTy(PrimHirTy ty2)) {
@@ -637,14 +735,17 @@ public class HirConverter {
         if (ty.path() instanceof org.key_project.rusty.parser.hir.QPath.Resolved(var ty1, var path)
                 &&
                 path.res() instanceof org.key_project.rusty.parser.hir.Res.DefRes(var def)) {
+            final GenericArgs genericArgs = path.segments()[path.segments().length - 1].args();
             switch (def.kind()) {
                 case DefKind.Enum ignored -> {
                     var adt = adts.get(def.id());
                     var args = new ArrayList<GenericTyArg>();
-                    for (var a : path.segments()[path.segments().length - 1].args().args()) {
-                        if (a instanceof GenericArg.Type(HirTy ty2)) {
-                            RustType hirTy = convertHirTy(ty2);
-                            args.add(new GenericTyArgType(hirTy.type()));
+                    if (genericArgs != null) {
+                        for (var a : genericArgs.args()) {
+                            if (a instanceof GenericArg.Type(HirTy ty2)) {
+                                RustType hirTy = convertHirTy(ty2);
+                                args.add(new GenericTyArgType(hirTy.type()));
+                            }
                         }
                     }
                     if (args.isEmpty()) {
@@ -657,10 +758,12 @@ public class HirConverter {
                 case DefKind.Struct ignored -> {
                     var adt = adts.get(def.id());
                     var args = new ArrayList<GenericTyArg>();
-                    for (var a : path.segments()[path.segments().length - 1].args().args()) {
-                        if (a instanceof GenericArg.Type(HirTy ty2)) {
-                            RustType hirTy = convertHirTy(ty2);
-                            args.add(new GenericTyArgType(hirTy.type()));
+                    if (genericArgs != null) {
+                        for (var a : genericArgs.args()) {
+                            if (a instanceof GenericArg.Type(HirTy ty2)) {
+                                RustType hirTy = convertHirTy(ty2);
+                                args.add(new GenericTyArgType(hirTy.type()));
+                            }
                         }
                     }
                     if (args.isEmpty()) {
@@ -676,12 +779,6 @@ public class HirConverter {
             throw new IllegalArgumentException("Unknown def kind: " + def.kind());
         }
         throw new IllegalArgumentException("Unknown path type: " + ty.path());
-    }
-
-    private RustType convertMutHirTy(MutHirTy m) {
-        RustType inner = convertHirTy(m.ty());
-        boolean isMut = m.mutbl();
-        return new ReferenceRustType(isMut, inner, ReferenceType.get(inner.type(), isMut));
     }
 
     private PrimitiveRustType convertPrimHirType(PrimHirTy pty) {
@@ -742,9 +839,7 @@ public class HirConverter {
                 yield new BindingPattern(ref, mutRef, mut, pv, opt);
             }
             case PatKind.Wild w -> WildCardPattern.WILDCARD;
-            case PatKind.Path p -> {
-                yield new PathPattern();
-            }
+            case PatKind.Expr(var e) when e.kind() instanceof PatExprKind.Path -> new PathPattern();
             case PatKind.Range r -> {
                 var left = r.lhs() == null ? null : convertPatExpr(r.lhs(), ty);
                 var right = r.rhs() == null ? null : convertPatExpr(r.rhs(), ty);
@@ -769,29 +864,44 @@ public class HirConverter {
     private <R, S> Path<R> convertPath(org.key_project.rusty.parser.hir.Path<S> path,
             java.util.function.Function<S, R> convertR) {
         var res = convertR.apply(path.res());
-        var segments = Arrays.stream(path.segments()).map(this::convertPathSegment).toList();
+        var segments = Arrays.stream(path.segments())
+                .map(segment -> convertPathSegment(segment, null)).toList();
         return new Path<>(res, ImmutableList.fromList(segments));
     }
 
     private QPath convertQPath(org.key_project.rusty.parser.hir.QPath qPath) {
         return switch (qPath) {
             case org.key_project.rusty.parser.hir.QPath.Resolved(var selfTy, var path) ->
-                new QPathResolved(convertHirTy(selfTy), convertPath(path, this::convertRes));
+                new QPathResolved(selfTy == null ? null : convertHirTy(selfTy),
+                    convertPath(path, res -> convertRes(res, null)));
             default -> throw new IllegalArgumentException("Unknown path: " + qPath);
         };
     }
 
-    private PathSegment convertPathSegment(org.key_project.rusty.parser.hir.PathSegment segment) {
-        return new PathSegment(segment.ident().name(), convertRes(segment.res()));
+    private PathSegment convertPathSegment(org.key_project.rusty.parser.hir.PathSegment segment,
+            HirId id) {
+        return new PathSegment(segment.ident().name(), convertRes(segment.res(), id));
     }
 
-    private Res convertRes(org.key_project.rusty.parser.hir.Res res) {
+    private Res convertRes(org.key_project.rusty.parser.hir.Res res, HirId id) {
         return switch (res) {
             case org.key_project.rusty.parser.hir.Res.PrimTy(var ty) -> convertPrimHirType(ty);
-            case org.key_project.rusty.parser.hir.Res.Local(var id) -> getPV(id);
+            case org.key_project.rusty.parser.hir.Res.Local(var id1) -> getPV(id1);
             case org.key_project.rusty.parser.hir.Res.DefRes(var def) ->
                 new ResDef(convertDef(def));
-            case org.key_project.rusty.parser.hir.Res.Err e -> new ResErr();
+            case org.key_project.rusty.parser.hir.Res.Err e -> {
+                if (id != null && resolutions.containsKey(id)) {
+                    DefId resolution = resolutions.get(id).defId();
+                    if (resolution.krate() == 0) {
+                        // TODO: Something other than function
+                        Function function = localFns.get(new LocalDefId(resolution.index()));
+                        ProgramFunction programFunction =
+                            services.getRustInfo().getFunction(function);
+                        yield new ResDef(programFunction);
+                    }
+                }
+                yield new ResErr();
+            }
             default -> throw new IllegalArgumentException("Unknown hirty type: " + res);
         };
     }
@@ -851,15 +961,15 @@ public class HirConverter {
                 case U64 -> PrimitiveType.U64;
                 case U128 -> PrimitiveType.U128;
             };
-            case Ty.Adt(var def, var args) -> convertAdtTy(def, args);
-            case Ty.Ref(var t, var m) -> ReferenceType.get(convertTy(t), m);
+            case Ty.Adt(var defId, var args) -> convertAdtTy(defId, args);
+            case Ty.Ref(var ignored, var t, var m) -> ReferenceType.get(convertTy(t), m);
             case Ty.FnDef(var id, var args) -> {
                 if (id.krate() == 0) {
                     var fn = Objects.requireNonNull(localFns.get(new LocalDefId(id.index())),
                         "Could not find function for " + id);
                     yield new FnDefType(fn);
                 }
-                yield new ForeignFnType(id, convertGenericArgs(args));
+                yield new ForeignFnType(id, convertGenericArgs(args.value()));
             }
             case Ty.Closure c -> new Closure();
             case Ty.Never ignored -> Never.INSTANCE;
@@ -881,10 +991,10 @@ public class HirConverter {
 
     private Adt getAdt(AdtDef def) {
         ImmutableList<GenericParam> generics;
-        if (def.foreignGenerics() == null)
-            throw new UnsupportedOperationException("Local generics");
+        if (def.generics().params().length == 0)
+            generics = ImmutableList.nil();
         else
-            generics = convertGenerics(def.foreignGenerics());
+            generics = convertGenerics(def.generics());
         Name name = new Name(def.pathStr());
         var genSortParams = getGenericParameters(generics);
         Adt adt = switch (def.kind()) {
@@ -895,6 +1005,7 @@ public class HirConverter {
                 }
                 if (generics.isEmpty()) {
                     var fields = convertFields(def.pathStr(), def.variants().get(0).fields());
+                    services.getNamespaces().sorts().addSafely(new SortImpl(name, false));
                     yield new Struct(name, fields, null, null);
                 } else {
                     var fields =
@@ -995,8 +1106,8 @@ public class HirConverter {
         return ImmutableList.fromList(sortParams);
     }
 
-    private Type convertAdtTy(AdtDef def, GenericTyArgKind[] args) {
-        Adt adt = adts.get(def.did());
+    private Type convertAdtTy(DefId defId, GenericTyArgKind[] args) {
+        Adt adt = adts.get(defId);
         return switch (adt) {
             case GenericEnum g -> g.instantiate(convertGenericArgs(args), services);
             case Enum e -> e;

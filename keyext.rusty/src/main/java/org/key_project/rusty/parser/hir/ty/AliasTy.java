@@ -4,7 +4,5 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.parser.hir.ty;
 
-import org.key_project.rusty.parser.hir.DefId;
-
-public record AliasTy(GenericTyArgKind[] args, DefId defId) {
+public record AliasTy(AliasTyKind kind, GenericTyArgKind[] args) {
 }

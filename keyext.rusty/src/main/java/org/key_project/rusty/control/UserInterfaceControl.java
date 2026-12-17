@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.control;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
 import java.util.function.Consumer;
@@ -21,7 +21,7 @@ import org.key_project.rusty.proof.io.ProblemLoaderException;
 /// Provides the user interface independent logic to manage multiple proofs. This includes:
 ///
 /// - Functionality to load files via
-/// [#load(Profile,File,List,File,List,Properties,boolean,Consumer)].
+/// [#load(Profile,Path,List,Path,List,Properties,boolean,Consumer)].
 /// - Functionality to instantiate new [Proof]s via
 /// [#createProof(InitConfig,ProofOblInput)].
 /// - Functionality to register existing [Proof]s in the user interface via
@@ -51,7 +51,7 @@ public interface UserInterfaceControl {
     /// @param callbackProofLoaded receives the proof after it is loaded, but before it is replayed
     /// @return The opened [AbstractProblemLoader].
     /// @throws ProblemLoaderException Occurred Exception.
-    AbstractProblemLoader load(Profile profile, File file, List<File> includes,
+    AbstractProblemLoader load(Profile profile, Path file, List<Path> includes,
             Properties poPropertiesToForce,
             boolean forceNewProfileOfNewProofs,
             Consumer<Proof> callbackProofLoaded) throws ProblemLoaderException;

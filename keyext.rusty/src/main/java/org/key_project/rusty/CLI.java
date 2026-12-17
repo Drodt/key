@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty;
 
-import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 
@@ -25,10 +25,10 @@ public class CLI {
     boolean usageHelpRequested;
 
     @Parameters(paramLabel = "FILE", description = "the file to prove")
-    File file;
+    Path file;
 
     @Option(names = { "--output", "-o" }, description = "where to write the proof to")
-    File outputFile;
+    Path outputFile;
 
     @Option(names = "--prove", negatable = true, defaultValue = "true", fallbackValue = "true",
         description = "whether to attempt to prove the file")
@@ -76,7 +76,7 @@ public class CLI {
         try {
             if (cli.verbose)
                 System.out.println("Loading...");
-            File f = cli.file.getAbsoluteFile();
+            Path f = cli.file.toAbsolutePath();
             var env = KeYEnvironment.load(f);
             var loadedProof = env.getLoadedProof();
             if (loadedProof.closed()) {
@@ -117,7 +117,8 @@ public class CLI {
                     }
                     if (cli.outputFile != null) {
                         try {
-                            ProofSaver.saveToFile(cli.outputFile.getAbsoluteFile(), loadedProof);
+                            ProofSaver.saveToFile(cli.outputFile.toAbsolutePath().toFile(),
+                                loadedProof);
                         } catch (IOException e) {
                             System.err.println("Error saving proof to file: " + e.getMessage());
                             return false;

@@ -5,11 +5,25 @@
 package org.key_project.rusty.parser.hir.ty;
 
 import org.key_project.rusty.parser.hir.DefId;
+import org.key_project.rusty.parser.hir.HirAdapter;
 
-public interface BoundTyKind {
+import org.jspecify.annotations.Nullable;
+
+public sealed interface BoundTyKind {
     record Anon() implements BoundTyKind {
     }
 
-    record Param(DefId defId, String symbol) implements BoundTyKind {
+    record Param(DefId defId) implements BoundTyKind {
+    }
+
+    class Adapter extends HirAdapter<BoundTyKind> {
+        @Override
+        public @Nullable Class<? extends BoundTyKind> getType(String tag) {
+            return switch (tag) {
+                case "Anon" -> Anon.class;
+                case "Param" -> Param.class;
+                default -> null;
+            };
+        }
     }
 }

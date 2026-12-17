@@ -5,9 +5,9 @@
 package org.key_project.rusty.proof.io;
 
 import java.io.BufferedReader;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.key_project.logic.Namespace;
@@ -28,7 +28,7 @@ public class KeYFileForTests extends KeYFile {
 
     /// creates a new representation for a given file by indicating a name and a file representing
     /// the physical source of the .key file.
-    public KeYFileForTests(String name, File file, Profile profile) {
+    public KeYFileForTests(String name, Path file, Profile profile) {
         super(name, file, profile);
     }
 

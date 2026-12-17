@@ -6,6 +6,7 @@ package org.key_project.rusty.proof;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -15,8 +16,8 @@ public class StatisticsFile {
     @SuppressWarnings("rawtypes")
     private static final Column[] columns = { new Column<String>("Name") {
         @Override
-        String addEntry(Statistics statistics, File keyFile, boolean proofClosed) {
-            String name = keyFile.getAbsolutePath();
+        String addEntry(Statistics statistics, Path keyFile, boolean proofClosed) {
+            String name = keyFile.toAbsolutePath().toString();
             final int slashIndex = name.lastIndexOf("examples/");
             return slashIndex >= 0 ? name.substring(slashIndex) : name;
         }
@@ -64,7 +65,7 @@ public class StatisticsFile {
         }, new Column<Integer>("Closed") {
 
             @Override
-            Integer addEntry(Statistics statistics, File keyFile, boolean closed) {
+            Integer addEntry(Statistics statistics, Path keyFile, boolean closed) {
                 return closed ? 1 : 0;
             }
 
@@ -81,7 +82,7 @@ public class StatisticsFile {
         },
         new Column<Double>("Time per step (ms)") {
             @Override
-            Double addEntry(Statistics statistics, File keyFile, boolean proofClosed) {
+            Double addEntry(Statistics statistics, Path keyFile, boolean proofClosed) {
                 return (double) statistics.timePerStepInMillis;
             }
 
@@ -170,7 +171,7 @@ public class StatisticsFile {
     /// @param keyFile KeY file, from which the original proof obligation has been created, must be
     /// mentioned explicitly.
     /// @throws IOException Thrown in case statistics file is not accessible.
-    public void appendStatistics(Proof proof, File keyFile) throws IOException {
+    public void appendStatistics(Proof proof, Path keyFile) throws IOException {
         Statistics statistics = proof.getStatistics();
         boolean proofClosed = proof.closed();
         List<String> entries = new LinkedList<>();
@@ -187,7 +188,7 @@ public class StatisticsFile {
         }
 
         @Override
-        Long addEntry(Statistics statistics, File keyFile, boolean proofClosed) {
+        Long addEntry(Statistics statistics, Path keyFile, boolean proofClosed) {
             return getLongValueFromStatistics(statistics);
         }
 
@@ -215,7 +216,7 @@ public class StatisticsFile {
 
         abstract String[] computeSumAndAverage(List<String> list);
 
-        abstract T addEntry(Statistics statistics, File keyFile, boolean proofClosed);
+        abstract T addEntry(Statistics statistics, Path keyFile, boolean proofClosed);
     }
 
     public File getStatisticsFile() {

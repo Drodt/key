@@ -59,7 +59,7 @@ public interface FileRepo {
     ///
     /// @param rustyPath the java path to set (the method does nothing if null is given)
     /// @throws IllegalStateException if the Rust path is already set
-    void setRustyPath(String rustyPath) throws IllegalStateException;
+    void setRustyPath(Path rustyPath) throws IllegalStateException;
 
     /// Sets the base directory of the proof, i.e. the main directory where the proof is loaded
     /// from.

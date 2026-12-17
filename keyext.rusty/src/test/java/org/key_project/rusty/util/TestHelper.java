@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.util;
 
-import java.io.File;
 import java.nio.file.Path;
 import java.util.Objects;
 
@@ -36,7 +35,7 @@ public class TestHelper {
 
     }
 
-    public @Nullable ProofAggregate parse(File file, Profile profile) {
+    public @Nullable ProofAggregate parse(Path file, Profile profile) {
         ProblemInitializer pi = null;
         ProofAggregate result = null;
 

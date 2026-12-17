@@ -8,21 +8,18 @@ import org.key_project.rusty.parser.hir.HirAdapter;
 
 import org.jspecify.annotations.Nullable;
 
-public sealed interface WherePredicateKind {
-    record Bound(WhereBoundPredicate pred) implements WherePredicateKind {
-    }
-    record Region(WhereRegionPredicate pred) implements WherePredicateKind {
-    }
-    record Eq(WhereEqPredicate pred) implements WherePredicateKind {
-    }
-
+/**
+ * Serde serializes the newtype variants {@code Bound(WhereBoundPredicate)} and
+ * {@code Region(WhereRegionPredicate)} with the predicate's fields inlined next to the tag, so
+ * the predicate records themselves implement this interface.
+ */
+public sealed interface WherePredicateKind permits WhereBoundPredicate, WhereRegionPredicate {
     class Adapter extends HirAdapter<WherePredicateKind> {
         @Override
         public @Nullable Class<? extends WherePredicateKind> getType(String tag) {
             return switch (tag) {
-                case "Bound" -> Bound.class;
-                case "Region" -> Region.class;
-                case "Eq" -> Eq.class;
+                case "Bound" -> WhereBoundPredicate.class;
+                case "Region" -> WhereRegionPredicate.class;
                 default -> null;
             };
         }

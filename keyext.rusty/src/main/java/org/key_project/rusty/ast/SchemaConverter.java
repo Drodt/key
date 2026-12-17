@@ -28,6 +28,7 @@ import org.key_project.rusty.logic.op.ProgramVariable;
 import org.key_project.rusty.logic.op.sv.OperatorSV;
 import org.key_project.rusty.logic.op.sv.ProgramSV;
 import org.key_project.rusty.logic.sort.ProgramSVSort;
+import org.key_project.rusty.parser.hir.item.ImplicitSelfKind;
 import org.key_project.rusty.parsing.RustySchemaParser;
 import org.key_project.rusty.rule.metaconstruct.ExpandFnBody;
 import org.key_project.util.collection.ImmutableList;
@@ -105,7 +106,7 @@ public class SchemaConverter {
         BlockExpression body =
             convertBlockExpr(
                 ctx.blockExpr());
-        var kind = Function.ImplicitSelfKind.None;
+        var kind = ImplicitSelfKind.None;
         return new Function(name, kind,
             params,
             returnType,
@@ -276,7 +277,7 @@ public class SchemaConverter {
                 : ImmutableList.fromList(
                     ctx.callParams().expr().stream().map(this::convertExpr).toList());
         return new MethodCallExpression(callee,
-            new PathSegment(seg.segment().ident().toString(), null), params);
+            new PathSegment(seg.segment().ident().toString(), null), params, null);
     }
 
     private FieldExpression convertFieldExpression(

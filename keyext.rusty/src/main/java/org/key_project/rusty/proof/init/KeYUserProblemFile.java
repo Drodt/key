@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.proof.init;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.nio.file.Path;
 
 import org.key_project.logic.Name;
 import org.key_project.prover.sequent.Sequent;
@@ -42,7 +42,7 @@ public class KeYUserProblemFile extends KeYFile implements ProofOblInput {
     /// @param name the name of the file
     /// @param file the file to read from
     /// @param profile the KeY profile under which to load
-    public KeYUserProblemFile(String name, File file, Profile profile) {
+    public KeYUserProblemFile(String name, Path file, Profile profile) {
         this(name, file, profile, false);
     }
 
@@ -52,7 +52,7 @@ public class KeYUserProblemFile extends KeYFile implements ProofOblInput {
     /// @param file the file to read from
     /// @param profile the KeY profile under which to load
     /// @param compressed `true` iff the file is compressed
-    public KeYUserProblemFile(String name, File file, Profile profile,
+    public KeYUserProblemFile(String name, Path file, Profile profile,
             boolean compressed) {
         super(name, file, profile, compressed);
     }
@@ -64,7 +64,7 @@ public class KeYUserProblemFile extends KeYFile implements ProofOblInput {
     /// @param fileRepo the fileRepo which will store the file
     /// @param profile the KeY profile under which to load
     /// @param compressed `true` iff the file is compressed
-    public KeYUserProblemFile(String name, File file, FileRepo fileRepo, Profile profile,
+    public KeYUserProblemFile(String name, Path file, FileRepo fileRepo, Profile profile,
             boolean compressed) {
         super(name, file, fileRepo, profile, compressed);
     }

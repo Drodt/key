@@ -16,7 +16,6 @@ import org.key_project.rusty.Services;
 import org.key_project.rusty.ast.RustyProgramElement;
 import org.key_project.rusty.ast.abstraction.KeYRustyType;
 import org.key_project.rusty.ast.expr.*;
-import org.key_project.rusty.ast.fn.Function;
 import org.key_project.rusty.ast.visitor.ProgramContextAdder;
 import org.key_project.rusty.logic.*;
 import org.key_project.rusty.logic.op.ProgramFunction;
@@ -24,6 +23,7 @@ import org.key_project.rusty.logic.op.ProgramVariable;
 import org.key_project.rusty.logic.op.RModality;
 import org.key_project.rusty.logic.op.UpdateApplication;
 import org.key_project.rusty.logic.sort.ProgramSVSort;
+import org.key_project.rusty.parser.hir.item.ImplicitSelfKind;
 import org.key_project.rusty.proof.Goal;
 import org.key_project.rusty.proof.mgt.ComplexRuleJustificationBySpec;
 import org.key_project.rusty.proof.mgt.RuleJustificationBySpec;
@@ -145,7 +145,7 @@ public final class UseOperationContractRule implements BuiltInRule {
     private static Term getActualSelf(Call call, ProgramFunction fn,
             Services services) {
         Expr callee = call.callee();
-        if (fn.getFunction().selfKind() == Function.ImplicitSelfKind.None) {
+        if (fn.getFunction().selfKind() == ImplicitSelfKind.None) {
             return null;
         } else {
             // TODO

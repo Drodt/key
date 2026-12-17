@@ -1,0 +1,10 @@
+[toolchain]
+channel = "nightly-2026-12-15"
+components = [
+    "rustc-dev",
+    "llvm-tools-preview",
+    "rust-std",
+    "rustfmt",
+    "clippy",
+]
+profile = "minimal"

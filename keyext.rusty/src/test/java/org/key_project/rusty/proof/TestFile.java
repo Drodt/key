@@ -6,6 +6,8 @@ package org.key_project.rusty.proof;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 
 import org.key_project.rusty.control.DefaultUserInterfaceControl;
@@ -64,10 +66,10 @@ public class TestFile {
         getKeYFile();
     }
 
-    /// Returns a [File] object that points to the .key file that will be tested.
+    /// Returns a [Path] object that points to the .key file that will be tested.
     ///
     /// @throws IOException Is thrown in case given .key-file is not a directory or does not exist.
-    public File getKeYFile() throws IOException {
+    public Path getKeYFile() throws IOException {
         File baseDirectory = settings.getGroupDirectory();
         File keyFile = getAbsoluteFile(baseDirectory, path);
 
@@ -82,7 +84,7 @@ public class TestFile {
             throw new IOException(exceptionMessage);
         }
 
-        return keyFile;
+        return keyFile.toPath();
     }
 
     private TestResult getRunAllProofsTestResult(OutputCatcher catcher, boolean success)
@@ -114,12 +116,12 @@ public class TestFile {
             // ProofSettings.DEFAULT_SETTINGS.loadSettingsFromPropertyString(lks);
 
             // Name resolution for the available KeY file.
-            File keyFile = getKeYFile();
+            Path keyFile = getKeYFile();
             if (verbose) {
                 // LOGGER.info("Now processing file {}", keyFile);
             }
             // File that the created proof will be saved to.
-            File proofFile = new File(keyFile.getAbsolutePath() + ".proof");
+            Path proofFile = Paths.get(keyFile.toAbsolutePath() + ".proof");
 
             KeYEnvironment<DefaultUserInterfaceControl> env = null;
             Proof loadedProof = null;
@@ -154,8 +156,9 @@ public class TestFile {
                     }
                 }
 
-                assertFalse(replayResult.hasErrors(), "Loading problem file '" + keyFile.getName()
-                    + "' failed: " + replayResult.getErrorList());
+                assertFalse(replayResult.hasErrors(),
+                    "Loading problem file '" + keyFile.getFileName().toString()
+                        + "' failed: " + replayResult.getErrorList());
 
                 // For a reload test we are done at this point. Loading was successful.
                 if (testProperty == TestProperty.LOADABLE) {
@@ -173,7 +176,7 @@ public class TestFile {
 
                 if (testProperty == TestProperty.PROVABLE
                         || testProperty == TestProperty.NOT_PROVABLE) {
-                    ProofSaver.saveToFile(new File(keyFile.getAbsolutePath() + ".save.proof"),
+                    ProofSaver.saveToFile(new File(keyFile.toAbsolutePath() + ".save.proof"),
                         loadedProof);
                 }
                 boolean closed = loadedProof.closed();
@@ -220,12 +223,12 @@ public class TestFile {
         env.getProofControl().startAndWaitForAutoMode(loadedProof);
     }
 
-    /// Override this method in order to change reload behaviour.
-    protected void reload(boolean verbose, File proofFile, Proof loadedProof, boolean success)
+    /// Override this method in order to change reload behavior.
+    protected void reload(boolean verbose, Path proofFile, Proof loadedProof, boolean success)
             throws Exception {
         if (settings.reloadEnabled() && (testProperty == TestProperty.PROVABLE) && success) {
             // Save the available proof to a temporary file.
-            ProofSaver.saveToFile(proofFile, loadedProof);
+            ProofSaver.saveToFile(proofFile.toFile(), loadedProof);
             reloadProof(proofFile);
             if (verbose) {
                 // LOGGER.debug("... success: reloaded.");
@@ -234,7 +237,7 @@ public class TestFile {
     }
 
     private KeYEnvironment<DefaultUserInterfaceControl> load(
-            File keyFile) throws ProblemLoaderException {
+            Path keyFile) throws ProblemLoaderException {
         return KeYEnvironment.load(keyFile);
     }
 
@@ -242,7 +245,7 @@ public class TestFile {
     /// [File] object.
     ///
     /// @param proofFile File that contains the proof that will be (re-)loaded.
-    private void reloadProof(File proofFile) throws Exception {
+    private void reloadProof(Path proofFile) throws Exception {
         /*
          * Reload proof and dispose corresponding KeY environment immediately afterwards. If no
          * exception is thrown it is assumed that loading works properly.

@@ -10,7 +10,7 @@ import com.google.gson.annotations.SerializedName;
 import org.jspecify.annotations.Nullable;
 
 public sealed interface GenericTyArgKind {
-    record Lifetime() implements GenericTyArgKind {
+    record Lifetime(Region region) implements GenericTyArgKind {
     }
 
     record Type(Ty ty) implements GenericTyArgKind {

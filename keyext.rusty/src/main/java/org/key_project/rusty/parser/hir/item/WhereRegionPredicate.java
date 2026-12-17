@@ -8,5 +8,5 @@ import org.key_project.rusty.parser.hir.GenericBound;
 import org.key_project.rusty.parser.hir.Lifetime;
 
 public record WhereRegionPredicate(boolean inWhereClause, Lifetime lifetime,
-        GenericBound[] bounds) {
+        GenericBound[] bounds) implements WherePredicateKind {
 }

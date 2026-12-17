@@ -5,7 +5,6 @@
 package org.key_project.rusty.proof.init;
 
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
@@ -144,7 +143,7 @@ public final class ProblemInitializer {
 
         // read Rust source
         envInput.setInitConfig(initConfig);
-        final String rustPath = envInput.readRustPath();
+        final Path rustPath = envInput.readRustPath();
 
         final Includes includes = envInput.readIncludes();
 
@@ -154,14 +153,14 @@ public final class ProblemInitializer {
         }
 
         for (var fileName : includes.getRuleSets()) {
-            KeYFile keyFile = new KeYFile(fileName.file().getName(), fileName,
+            KeYFile keyFile = new KeYFile(fileName.file().toString(), fileName,
                 envInput.getProfile(), fileRepo);
             readEnvInput(keyFile, initConfig);
         }
         if (rustPath != null) {
             try {
                 var output =
-                    HirRustyReader.getWrapperOutput(Path.of(rustPath).toAbsolutePath().normalize());
+                    HirRustyReader.getWrapperOutput(rustPath.toAbsolutePath().normalize());
                 var beforeConversion = System.nanoTime();
                 var converter = new HirConverter(initConfig.getServices());
                 converter.convertCrate(output);
@@ -171,7 +170,7 @@ public final class ProblemInitializer {
                 throw new ProofInputException("Failed to convert HIR", e);
             }
         }
-        File initialFile = envInput.getInitialFile();
+        Path initialFile = envInput.getInitialFile();
         initConfig.getServices().setRustModel(
             RustModel.create(rustPath, includes, initialFile));
     }

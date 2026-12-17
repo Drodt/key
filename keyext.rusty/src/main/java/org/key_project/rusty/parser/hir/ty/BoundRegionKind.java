@@ -12,8 +12,13 @@ import org.jspecify.annotations.Nullable;
 public sealed interface BoundRegionKind {
     record Anon() implements BoundRegionKind {
     }
-    record Named(DefId defId, String symbol) implements BoundRegionKind {
+
+    record NamedForPrinting(String name) implements BoundRegionKind {
     }
+
+    record Named(DefId defId) implements BoundRegionKind {
+    }
+
     record ClosureEnv() implements BoundRegionKind {
     }
 
@@ -22,6 +27,7 @@ public sealed interface BoundRegionKind {
         public @Nullable Class<? extends BoundRegionKind> getType(String tag) {
             return switch (tag) {
                 case "Anon" -> Anon.class;
+                case "NamedForPrinting" -> NamedForPrinting.class;
                 case "Named" -> Named.class;
                 case "ClosureEnv" -> ClosureEnv.class;
                 default -> null;

@@ -8,9 +8,7 @@ import java.util.Map;
 
 import org.key_project.rusty.parser.hir.DefId;
 
-import org.jspecify.annotations.Nullable;
-
 public record AdtDef(DefId did, Map<Integer, VariantDef> variants, int flags, AdtKind kind,
         String pathStr,
-        @Nullable TyGenerics foreignGenerics) {
+        TyGenerics generics) {
 }

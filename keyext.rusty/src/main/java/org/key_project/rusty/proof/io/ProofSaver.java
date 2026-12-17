@@ -5,8 +5,10 @@
 package org.key_project.rusty.proof.io;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import org.key_project.rusty.proof.Proof;
 
@@ -17,7 +19,7 @@ public class ProofSaver extends OutputStreamProofSaver {
     /// @param proof the [Proof] to be saved
     /// @throws IOException on any I/O error
     public static void saveToFile(File file, Proof proof) throws IOException {
-        ProofSaver saver = new ProofSaver(proof, file);
+        ProofSaver saver = new ProofSaver(proof, file.toPath());
         saver.save();
     }
 
@@ -27,23 +29,23 @@ public class ProofSaver extends OutputStreamProofSaver {
     /// @param file file to save proof in
     /// @param proof the [Proof] to be saved
     /// @throws IOException on any I/O error
-    public static void saveProofObligationToFile(File file, Proof proof) throws IOException {
+    public static void saveProofObligationToFile(Path file, Proof proof) throws IOException {
         ProofSaver saver = new ProofSaver(proof, file, false);
         saver.save();
     }
 
 
-    private final File file;
+    private final Path file;
 
     public ProofSaver(Proof proof, String fileName, String internalVersion) {
-        this(proof, new File(fileName), internalVersion);
+        this(proof, Paths.get(fileName), internalVersion);
     }
 
-    public ProofSaver(Proof proof, File file) {
+    public ProofSaver(Proof proof, Path file) {
         this(proof, file, "2.13.2 (Rusty)");
     }
 
-    public ProofSaver(Proof proof, File file, String internalVersion) {
+    public ProofSaver(Proof proof, Path file, String internalVersion) {
         super(proof, internalVersion);
         this.file = file;
     }
@@ -53,7 +55,7 @@ public class ProofSaver extends OutputStreamProofSaver {
     /// @param proof proof to save
     /// @param file file to save proof into
     /// @param saveProofSteps whether to save proof steps (false -> only proof obligation)
-    public ProofSaver(Proof proof, File file, boolean saveProofSteps) {
+    public ProofSaver(Proof proof, Path file, boolean saveProofSteps) {
         this(proof, file, "2.12.3 (Rusty)", saveProofSteps);
     }
 
@@ -63,7 +65,7 @@ public class ProofSaver extends OutputStreamProofSaver {
     /// @param file file to save proof into
     /// @param internalVersion version of KeY to add to the proof log
     /// @param saveProofSteps whether to save proof steps (false -> only proof obligation)
-    public ProofSaver(Proof proof, File file, String internalVersion, boolean saveProofSteps) {
+    public ProofSaver(Proof proof, Path file, String internalVersion, boolean saveProofSteps) {
         super(proof, internalVersion, saveProofSteps);
         this.file = file;
     }
@@ -74,8 +76,8 @@ public class ProofSaver extends OutputStreamProofSaver {
     ///
     /// @param file the file to write to
     /// @throws IOException if I/O fails
-    protected void save(File file) throws IOException {
-        save(new FileOutputStream(file));
+    protected void save(Path file) throws IOException {
+        save(Files.newOutputStream(file));
     }
 
     public String save() {
@@ -98,7 +100,7 @@ public class ProofSaver extends OutputStreamProofSaver {
         return errorMsg;
     }
 
-    private String filename() {
-        return file.getAbsolutePath();
+    private Path filename() {
+        return file.toAbsolutePath();
     }
 }

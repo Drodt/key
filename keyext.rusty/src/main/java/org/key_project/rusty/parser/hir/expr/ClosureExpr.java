@@ -14,5 +14,6 @@ import org.jspecify.annotations.Nullable;
 
 public record ClosureExpr(LocalDefId defId, ClosureBinder binder, boolean constness,
         CaptureBy captureClause, GenericParam[] boundGenericParams,
-        FnDecl fnDecl, Body body, Span fnDeclSpan, @Nullable Span fnArgSpan) {
+        FnDecl fnDecl, Body body, Span fnDeclSpan, @Nullable Span fnArgSpan,
+        ExplicitCapture[] explicitCaptures) {
 }

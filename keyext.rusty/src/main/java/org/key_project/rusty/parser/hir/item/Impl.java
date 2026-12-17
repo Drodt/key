@@ -6,5 +6,11 @@ package org.key_project.rusty.parser.hir.item;
 
 import org.key_project.rusty.parser.hir.hirty.HirTy;
 
-public record WhereEqPredicate(HirTy lhsTy, HirTy rhsTy) {
+import org.jspecify.annotations.Nullable;
+
+public record Impl(
+        Generics generics,
+        @Nullable TraitImplHeader ofTrait,
+        HirTy selfTy,
+        ImplItem[] items) {
 }
