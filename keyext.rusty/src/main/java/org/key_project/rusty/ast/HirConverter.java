@@ -991,10 +991,10 @@ public class HirConverter {
 
     private Adt getAdt(AdtDef def) {
         ImmutableList<GenericParam> generics;
-        if (def.foreignGenerics() == null)
+        if (def.generics().params().length == 0)
             generics = ImmutableList.nil();
         else
-            generics = convertGenerics(def.foreignGenerics());
+            generics = convertGenerics(def.generics());
         Name name = new Name(def.pathStr());
         var genSortParams = getGenericParameters(generics);
         Adt adt = switch (def.kind()) {
