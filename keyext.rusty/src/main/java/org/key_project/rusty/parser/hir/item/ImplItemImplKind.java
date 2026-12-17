@@ -5,6 +5,7 @@
 package org.key_project.rusty.parser.hir.item;
 
 import org.key_project.rusty.parser.hir.DefId;
+import org.key_project.rusty.parser.hir.Defaultness;
 import org.key_project.rusty.parser.hir.HirAdapter;
 import org.key_project.rusty.parser.hir.Span;
 
@@ -13,7 +14,9 @@ import org.jspecify.annotations.Nullable;
 public interface ImplItemImplKind {
     record Inherent(Span visSpan) implements ImplItemImplKind {
     }
-    record Trait(@Nullable DefId traitItemDefId) implements ImplItemImplKind {
+    record Trait(Defaultness defaultness,
+            /* Item in the trait that this item implements. */
+            @Nullable DefId traitItemDefId) implements ImplItemImplKind {
     }
 
     class Adapter extends HirAdapter<ImplItemImplKind> {

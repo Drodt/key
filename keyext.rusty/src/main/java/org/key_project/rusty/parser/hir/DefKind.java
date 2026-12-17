@@ -61,7 +61,7 @@ public sealed interface DefKind {
     record AssocConst() implements DefKind {
     }
 
-    record Macro(MacroKind kind) implements DefKind {
+    record Macro(MacroKinds kinds) implements DefKind {
     }
 
     record ExternCrate() implements DefKind {
@@ -74,9 +74,6 @@ public sealed interface DefKind {
     }
 
     record AnonConst() implements DefKind {
-    }
-
-    record InlineConst() implements DefKind {
     }
 
     record OpaqueTy() implements DefKind {
@@ -98,6 +95,9 @@ public sealed interface DefKind {
     }
 
     record SyntheticCoroutineBody() implements DefKind {
+    }
+
+    record TestBinderConstraints() implements DefKind {
     }
 
     class Adapter extends HirAdapter<DefKind> {
@@ -127,13 +127,14 @@ public sealed interface DefKind {
                 case "Use" -> Use.class;
                 case "ForeignMod" -> ForeignMod.class;
                 case "AnonConst" -> AnonConst.class;
-                case "InlineConst" -> InlineConst.class;
                 case "OpaqueTy" -> OpaqueTy.class;
                 case "Field" -> Field.class;
+                case "LifetimeParam" -> LifetimeParam.class;
                 case "GlobalAsm" -> GlobalAsm.class;
                 case "Impl" -> Impl.class;
                 case "Closure" -> Closure.class;
                 case "SyntheticCoroutineBody" -> SyntheticCoroutineBody.class;
+                case "TestBinderConstraints" -> TestBinderConstraints.class;
                 default -> null;
             };
         }

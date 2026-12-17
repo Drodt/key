@@ -738,12 +738,6 @@ public class HirConverter {
         throw new IllegalArgumentException("Unknown path type: " + ty.path());
     }
 
-    private RustType convertMutHirTy(MutHirTy m) {
-        RustType inner = convertHirTy(m.ty());
-        boolean isMut = m.mutbl();
-        return new ReferenceRustType(isMut, inner, ReferenceType.get(inner.type(), isMut));
-    }
-
     private PrimitiveRustType convertPrimHirType(PrimHirTy pty) {
         var primTy = switch (pty) {
             case PrimHirTy.Bool ignored -> PrimitiveType.BOOL;

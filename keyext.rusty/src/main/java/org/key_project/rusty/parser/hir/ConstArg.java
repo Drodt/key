@@ -4,5 +4,5 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.parser.hir;
 
-public record ConstArg(HirId hirId, ConstArgKind kind) {
+public record ConstArg(HirId hirId, ConstArgKind kind, Span span) {
 }

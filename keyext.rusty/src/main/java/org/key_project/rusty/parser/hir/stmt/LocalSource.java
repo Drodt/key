@@ -5,7 +5,6 @@
 package org.key_project.rusty.parser.hir.stmt;
 
 import org.key_project.rusty.parser.hir.HirAdapter;
-import org.key_project.rusty.parser.hir.Span;
 
 import org.jspecify.annotations.Nullable;
 
@@ -19,7 +18,10 @@ public sealed interface LocalSource {
     record AwaitDesugar() implements LocalSource {
     }
 
-    record AssignDesugar(Span span) implements LocalSource {
+    record AssignDesugar() implements LocalSource {
+    }
+
+    record Contract() implements LocalSource {
     }
 
     class Adapter extends HirAdapter<LocalSource> {
@@ -30,6 +32,7 @@ public sealed interface LocalSource {
                 case "AsyncFn" -> AsyncFn.class;
                 case "AwaitDesugar" -> AwaitDesugar.class;
                 case "AssignDesugar" -> AssignDesugar.class;
+                case "Contract" -> Contract.class;
                 default -> null;
             };
         }

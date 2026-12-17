@@ -2,9 +2,7 @@
  * KeY is licensed under the GNU General Public License Version 2, 
  * or (at your option) any later version.
  * SPDX-License-Identifier: GPL-2.0-or-later */
-package org.key_project.rusty.parser.hir.item;
+package org.key_project.rusty.parser.hir.ty;
 
-import org.key_project.rusty.parser.hir.hirty.HirTy;
-
-public record WhereEqPredicate(HirTy lhsTy, HirTy rhsTy) {
+public record AliasConst(AliasConstKind kind, GenericTyArgKind[] args) {
 }

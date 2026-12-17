@@ -9,5 +9,5 @@ import org.key_project.rusty.parser.hir.GenericParam;
 import org.key_project.rusty.parser.hir.hirty.HirTy;
 
 public record WhereBoundPredicate(GenericParam[] boundGenericParams, HirTy boundedTy,
-        GenericBound[] bounds) {
+        GenericBound[] bounds) implements WherePredicateKind {
 }

@@ -4,5 +4,6 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package org.key_project.rusty.parser.hir;
 
-public record PolyTraitRef(GenericParam[] boundGenericParams, TraitRef traitRef, Span span) {
+public record PolyTraitRef(GenericParam[] boundGenericParams, TraitBoundModifiers modifiers,
+        TraitRef traitRef, Span span) {
 }

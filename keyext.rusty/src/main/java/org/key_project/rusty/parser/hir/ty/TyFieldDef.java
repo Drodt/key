@@ -6,5 +6,8 @@ package org.key_project.rusty.parser.hir.ty;
 
 import org.key_project.rusty.parser.hir.DefId;
 
-public record TyFieldDef(DefId did, String name, Ty ty, Ty instTy) {
+/**
+ * @param ty the type as declared, i.e., without inserting any generic arguments
+ */
+public record TyFieldDef(DefId did, String name, Ty ty) {
 }

@@ -10,6 +10,6 @@ import org.key_project.rusty.parser.hir.item.FnDecl;
 
 import org.jspecify.annotations.Nullable;
 
-public record BareFnHirTy(boolean safety, GenericParam[] genericParams, FnDecl decl,
+public record FnPtrHirTy(boolean safety, String abi, GenericParam[] genericParams, FnDecl decl,
         @Nullable Ident[] paramIdents) {
 }

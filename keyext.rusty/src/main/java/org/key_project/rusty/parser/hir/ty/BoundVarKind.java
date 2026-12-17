@@ -6,10 +6,11 @@ package org.key_project.rusty.parser.hir.ty;
 
 import org.key_project.rusty.parser.hir.HirAdapter;
 
+import com.google.gson.annotations.SerializedName;
 import org.jspecify.annotations.Nullable;
 
 public sealed interface BoundVarKind {
-    record Ty(BoundTyKind ty) implements BoundVarKind {
+    record Ty(@SerializedName("kind") BoundTyKind ty) implements BoundVarKind {
     }
 
     record Region(BoundRegionKind region) implements BoundVarKind {

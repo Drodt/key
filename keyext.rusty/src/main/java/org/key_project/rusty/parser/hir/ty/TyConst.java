@@ -15,16 +15,19 @@ public sealed interface TyConst {
     record Infer() implements TyConst {
     }
 
-    record Bound(int idx, int boundVar) implements TyConst {
+    record Bound(BoundVarIndexKind idx, int boundVar) implements TyConst {
     }
 
     record Placholder() implements TyConst {
     }
 
-    record Unevaluated(UnevaluatedConst uc) implements TyConst {
+    record Alias(boolean isRigid, AliasConst ac) implements TyConst {
     }
 
     record ValueConst(Value value) implements TyConst {
+    }
+
+    record Error() implements TyConst {
     }
 
     record Expr(ConstExpr expr) implements TyConst {
@@ -37,9 +40,10 @@ public sealed interface TyConst {
                 case "Param" -> Param.class;
                 case "Infer" -> Infer.class;
                 case "Bound" -> Bound.class;
-                case "Placholder" -> Placholder.class;
-                case "Unevaluated" -> Unevaluated.class;
+                case "Placeholder" -> Placholder.class;
+                case "Alias" -> Alias.class;
                 case "Value" -> ValueConst.class;
+                case "Error" -> Error.class;
                 case "Expr" -> Expr.class;
                 default -> null;
             };

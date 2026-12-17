@@ -12,7 +12,7 @@ public sealed interface ValTree {
     record Leaf(ScalarInt scalarInt) implements ValTree {
     }
 
-    record Branch(ValTree[] branches) implements ValTree {
+    record Branch(TyConst[] branches) implements ValTree {
     }
 
     class Adapter extends HirAdapter<ValTree> {

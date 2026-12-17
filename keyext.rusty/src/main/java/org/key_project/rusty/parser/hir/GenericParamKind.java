@@ -18,7 +18,8 @@ public sealed interface GenericParamKind {
     }
 
     record Const(HirTy ty, @SerializedName("default") @Nullable ConstArg _default,
-            boolean synthetic) implements GenericParamKind {
+            /* The position of the function argument that supplies this parameter, if any. */
+            @Nullable Integer argPos) implements GenericParamKind {
     }
 
     class Adapter extends HirAdapter<GenericParamKind> {
