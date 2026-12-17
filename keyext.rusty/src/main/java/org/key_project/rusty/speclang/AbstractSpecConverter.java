@@ -218,7 +218,7 @@ public abstract class AbstractSpecConverter {
                 var elSort = f.type().getSort(services);
                 var get = ParametricFunctionInstance.get(
                     services.getLDTs().getFieldLDT().getGet(),
-                    ImmutableList.of(new SortArg(base.sort()), new SortArg(elSort)));
+                    ImmutableList.of(new SortArg(base.sort()), new SortArg(elSort)), services);
                 return tb.func(get, base, fieldConst);
             }
         }

@@ -122,7 +122,7 @@ public class MtDeterminismCiTest {
         }
         ProofSettings.DEFAULT_SETTINGS
                 .loadSettingsFromJSONStream(new StringReader(settingsSnapshot));
-        final KeYEnvironment<?> env = KeYEnvironment.load(keyFile.toFile());
+        final KeYEnvironment<?> env = KeYEnvironment.load(keyFile);
         try {
             final Proof proof = env.getLoadedProof();
             final ProofStarter starter = new ProofStarter(false);

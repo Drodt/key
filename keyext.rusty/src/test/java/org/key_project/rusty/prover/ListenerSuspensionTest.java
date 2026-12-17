@@ -211,7 +211,7 @@ public class ListenerSuspensionTest {
         URL url = ListenerSuspensionTest.class.getResource(CORPUS_DIR + file);
         assertNotNull(url, () -> "Corpus file not on classpath: " + CORPUS_DIR + file);
         Path keyFile = Paths.get(url.toURI());
-        return KeYEnvironment.load(RustProfile.getDefaultInstance(), keyFile.toFile(), null, null,
+        return KeYEnvironment.load(RustProfile.getDefaultInstance(), keyFile, null, null,
             null,
             true);
     }
