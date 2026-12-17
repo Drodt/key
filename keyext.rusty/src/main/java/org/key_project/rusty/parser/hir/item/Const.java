@@ -7,5 +7,6 @@ package org.key_project.rusty.parser.hir.item;
 import org.key_project.rusty.parser.hir.Ident;
 import org.key_project.rusty.parser.hir.hirty.HirTy;
 
-public record Const(Ident ident, HirTy ty, Body body) implements ItemKind {
+public record Const(Ident ident, HirTy ty, Generics generics, ConstItemRhs rhs)
+        implements ItemKind {
 }

@@ -5,21 +5,21 @@
 package org.key_project.rusty.parser.hir.item;
 
 import org.key_project.rusty.parser.hir.HirAdapter;
-import org.key_project.rusty.parser.hir.Ident;
 import org.key_project.rusty.parser.hir.hirty.HirTy;
-import org.key_project.rusty.parser.hir.ty.Ty;
+import org.key_project.rusty.parser.hir.ty.TyGenerics;
+import org.key_project.rusty.speclang.spec.SpecCase;
 
 import org.jspecify.annotations.Nullable;
 
 public interface ImplItemKind {
-
-    record Fn(FnSig sig, Body body) implements ImplItemKind {
+    record Fn(FnSig sig, Body body, SpecCase[] specCases, @Nullable TyGenerics tyGenerics)
+            implements ImplItemKind {
     }
 
-    record Const(Ident ident, HirTy ty, Body body) implements ImplItemKind {
+    record Const(HirTy ty, ConstItemRhs rhs) implements ImplItemKind {
     }
 
-    record Type(Ty ty) implements ImplItemKind {
+    record Type(HirTy ty) implements ImplItemKind {
     }
 
     class Adapter extends HirAdapter<ImplItemKind> {
