@@ -3,4 +3,4 @@
 	url = git@github.com:rust-lang/rust.git
 [submodule "rml"]
 	path = rml
-	url = git@github.com:Poccer77/rml.git
+	url = git@github.com:Drodt/rml.git
